@@ -509,32 +509,93 @@ export default function HistoryView({
   };
 
   return (
-    <div style={{ background: '#ffffff', padding: '24px', borderRadius: '12px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-
+    <div
+      style={{
+        background: '#ffffff',
+        padding: 'clamp(14px, 3vw, 24px)',
+        borderRadius: '12px',
+        border: '1px solid #e2e8f0',
+        boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
+        width: '100%',
+        maxWidth: '100%',
+        minWidth: 0,
+        boxSizing: 'border-box',
+        overflowX: 'clip',
+      }}
+    >
       {/* CABECERA */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div style={{ width: '42px', height: '42px', backgroundColor: '#ede9fe', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: '20px',
+          flexWrap: 'wrap',
+          gap: '12px',
+          minWidth: 0,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0, flex: '1 1 240px' }}>
+          <div
+            style={{
+              width: '42px',
+              height: '42px',
+              backgroundColor: '#ede9fe',
+              borderRadius: '10px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >
             <FileText size={22} color="#7c3aed" />
           </div>
-          <div>
-            <h3 style={{ color: '#1e293b', margin: 0, fontSize: '20px', fontWeight: '700' }}>Historial y Gestión Operativa</h3>
-            <p style={{ color: '#64748b', fontSize: '13px', margin: '2px 0 0 0' }}>Seguimiento detallado de unidades, operadores y eventos.</p>
+          <div style={{ minWidth: 0 }}>
+            <h3 style={{ color: '#1e293b', margin: 0, fontSize: 'clamp(17px, 2.2vw, 20px)', fontWeight: '700', lineHeight: 1.25 }}>
+              Historial y Gestión Operativa
+            </h3>
+            <p style={{ color: '#64748b', fontSize: '13px', margin: '2px 0 0 0', lineHeight: 1.35 }}>
+              Seguimiento detallado de unidades, operadores y eventos.
+            </p>
           </div>
         </div>
 
         <button
+          type="button"
           onClick={handleExportExcel}
-          style={{ backgroundColor: '#7c3aed', color: '#ffffff', border: 'none', padding: '9px 16px', borderRadius: '8px', fontWeight: '600', cursor: 'pointer', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px' }}
+          style={{
+            backgroundColor: '#7c3aed',
+            color: '#ffffff',
+            border: 'none',
+            padding: '9px 16px',
+            borderRadius: '8px',
+            fontWeight: '600',
+            cursor: 'pointer',
+            fontSize: '13px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px',
+            flexShrink: 0,
+          }}
         >
           Exportar a Excel
         </button>
       </div>
 
       {/* PESTAÑAS */}
-      <div style={{ display: 'flex', gap: '8px', marginBottom: '20px', borderBottom: '1px solid #e2e8f0', paddingBottom: '12px', flexWrap: 'wrap' }}>
+      <div
+        style={{
+          display: 'flex',
+          gap: '8px',
+          marginBottom: '20px',
+          borderBottom: '1px solid #e2e8f0',
+          paddingBottom: '12px',
+          flexWrap: 'wrap',
+        }}
+      >
         {TABS.map((tab) => (
           <button
+            type="button"
             key={tab.key}
             onClick={() => {
               setActiveTab(tab.key);
@@ -542,7 +603,7 @@ export default function HistoryView({
               setClosingId(null);
             }}
             style={{
-              padding: '9px 18px',
+              padding: '9px 16px',
               borderRadius: '8px',
               border: activeTab === tab.key ? '1px solid #7c3aed' : '1px solid #cbd5e1',
               fontWeight: '600',
@@ -553,11 +614,12 @@ export default function HistoryView({
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
-              transition: 'all 0.2s'
+              transition: 'all 0.2s',
+              maxWidth: '100%',
             }}
           >
             {tab.key === 'incidencias' ? <AlertCircle size={16} /> : <Wrench size={16} />}
-            {tab.label}
+            <span>{tab.label}</span>
           </button>
         ))}
       </div>
@@ -569,17 +631,38 @@ export default function HistoryView({
           placeholder="Buscar por ruta, operador, unidad o clasificación..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          style={{ width: '100%', maxWidth: '380px', padding: '10px 14px', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '13px', outline: 'none' }}
+          style={{
+            width: '100%',
+            maxWidth: '380px',
+            padding: '10px 14px',
+            border: '1px solid #cbd5e1',
+            borderRadius: '8px',
+            fontSize: '13px',
+            outline: 'none',
+            boxSizing: 'border-box',
+          }}
         />
       </div>
 
       {/* LISTADO PRINCIPAL */}
       {loading ? (
-        <div style={{ padding: '40px', textAlign: 'center', color: '#7c3aed', fontWeight: '600', fontSize: '14px' }}>Cargando registros...</div>
+        <div style={{ padding: '40px', textAlign: 'center', color: '#7c3aed', fontWeight: '600', fontSize: '14px' }}>
+          Cargando registros...
+        </div>
       ) : (
-        <div style={{ display: 'grid', gap: '16px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '16px', minWidth: 0 }}>
           {filteredRecords.length === 0 ? (
-            <div style={{ textAlign: 'center', color: '#64748b', padding: '40px', background: '#f8fafc', borderRadius: '10px', border: '1px dashed #cbd5e1', fontSize: '14px' }}>
+            <div
+              style={{
+                textAlign: 'center',
+                color: '#64748b',
+                padding: '40px 16px',
+                background: '#f8fafc',
+                borderRadius: '10px',
+                border: '1px dashed #cbd5e1',
+                fontSize: '14px',
+              }}
+            >
               No se encontraron registros en esta sección.
             </div>
           ) : (
@@ -588,9 +671,10 @@ export default function HistoryView({
               const subData = getEventoData(r);
               const isActive = Boolean(subData && !subData.horaSalida);
               const esMantenimiento = isMantenimientoRecord(r);
-              const estatusActualLabel = ESTATUS_MANTENIMIENTO_OPTIONS.find(
-                (opt) => opt.value === Number(subData?.estatus ?? 1)
-              )?.label || 'Pendiente';
+              const estatusActualLabel =
+                ESTATUS_MANTENIMIENTO_OPTIONS.find(
+                  (opt) => opt.value === Number(subData?.estatus ?? 1)
+                )?.label || 'Pendiente';
 
               return (
                 <div
@@ -599,11 +683,14 @@ export default function HistoryView({
                     background: '#ffffff',
                     border: isActive ? '1.5px solid #7c3aed' : '1px solid #e2e8f0',
                     borderRadius: '12px',
-                    padding: '16px 20px',
+                    padding: 'clamp(12px, 2.5vw, 16px) clamp(14px, 2.8vw, 20px)',
                     display: 'flex',
                     flexDirection: 'column',
                     gap: '14px',
-                    boxShadow: '0 4px 6px -1px rgba(0,0,0,0.02)'
+                    boxShadow: '0 4px 6px -1px rgba(0,0,0,0.02)',
+                    minWidth: 0,
+                    maxWidth: '100%',
+                    boxSizing: 'border-box',
                   }}
                 >
                   {/* FILA 1: RUTA, UNIDAD, OPERADOR + ESTATUS Y ESTADO DEL EVENTO */}
@@ -615,48 +702,73 @@ export default function HistoryView({
                       flexWrap: 'wrap',
                       gap: '12px',
                       borderBottom: '1px solid #f1f5f9',
-                      paddingBottom: '12px'
+                      paddingBottom: '12px',
+                      minWidth: 0,
                     }}
                   >
-                    <div style={{ display: 'flex', gap: '24px', flexWrap: 'wrap', alignItems: 'center' }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        gap: '14px 22px',
+                        flexWrap: 'wrap',
+                        alignItems: 'center',
+                        minWidth: 0,
+                        flex: '1 1 320px',
+                      }}
+                    >
                       {/* RUTA */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <div style={{ padding: '8px', backgroundColor: '#f5f3ff', borderRadius: '8px', color: '#7c3aed' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: '1 1 150px' }}>
+                        <div style={{ padding: '8px', backgroundColor: '#f5f3ff', borderRadius: '8px', color: '#7c3aed', flexShrink: 0 }}>
                           <AlertCircle size={18} />
                         </div>
-                        <div>
-                          <span style={{ fontSize: '11px', fontWeight: '700', color: '#64748b', display: 'block', textTransform: 'uppercase' }}>Ruta / Recorrido</span>
-                          <span style={{ fontSize: '14px', fontWeight: '700', color: '#1e293b' }}>{getNombreRuta(r)}</span>
+                        <div style={{ minWidth: 0 }}>
+                          <span style={{ fontSize: '11px', fontWeight: '700', color: '#64748b', display: 'block', textTransform: 'uppercase' }}>
+                            Ruta / Recorrido
+                          </span>
+                          <span style={{ fontSize: '14px', fontWeight: '700', color: '#1e293b', display: 'block', overflowWrap: 'anywhere' }}>
+                            {getNombreRuta(r)}
+                          </span>
                         </div>
                       </div>
 
                       {/* UNIDAD */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <div style={{ padding: '8px', backgroundColor: '#f1f5f9', borderRadius: '8px', color: '#334155' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: '1 1 130px' }}>
+                        <div style={{ padding: '8px', backgroundColor: '#f1f5f9', borderRadius: '8px', color: '#334155', flexShrink: 0 }}>
                           <Truck size={18} />
                         </div>
-                        <div>
-                          <span style={{ fontSize: '11px', fontWeight: '700', color: '#64748b', display: 'block', textTransform: 'uppercase' }}>Unidad</span>
-                          <span style={{ fontSize: '14px', fontWeight: '700', color: '#1e293b' }}>{getNombreUnidad(r.unidadId || r.UnidadId)}</span>
+                        <div style={{ minWidth: 0 }}>
+                          <span style={{ fontSize: '11px', fontWeight: '700', color: '#64748b', display: 'block', textTransform: 'uppercase' }}>
+                            Unidad
+                          </span>
+                          <span style={{ fontSize: '14px', fontWeight: '700', color: '#1e293b', display: 'block', overflowWrap: 'anywhere' }}>
+                            {getNombreUnidad(r.unidadId || r.UnidadId)}
+                          </span>
                         </div>
                       </div>
 
                       {/* OPERADOR */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <div style={{ padding: '8px', backgroundColor: '#f1f5f9', borderRadius: '8px', color: '#334155' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: '1 1 160px' }}>
+                        <div style={{ padding: '8px', backgroundColor: '#f1f5f9', borderRadius: '8px', color: '#334155', flexShrink: 0 }}>
                           <User size={18} />
                         </div>
-                        <div>
-                          <span style={{ fontSize: '11px', fontWeight: '700', color: '#64748b', display: 'block', textTransform: 'uppercase' }}>Operador / Usuario</span>
-                          <span style={{ fontSize: '14px', fontWeight: '700', color: '#1e293b' }}>{getNombreOperador(r.operadorId || r.OperadorId)}</span>
+                        <div style={{ minWidth: 0 }}>
+                          <span style={{ fontSize: '11px', fontWeight: '700', color: '#64748b', display: 'block', textTransform: 'uppercase' }}>
+                            Operador / Usuario
+                          </span>
+                          <span style={{ fontSize: '14px', fontWeight: '700', color: '#1e293b', display: 'block', overflowWrap: 'anywhere' }}>
+                            {getNombreOperador(r.operadorId || r.OperadorId)}
+                          </span>
                         </div>
                       </div>
                     </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', minWidth: 0 }}>
                       {esMantenimiento && subData && canEdit && (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          <label htmlFor={`estatus-${recId}`} style={{ fontSize: '11px', fontWeight: '700', color: '#5b21b6', textTransform: 'uppercase' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                          <label
+                            htmlFor={`estatus-${recId}`}
+                            style={{ fontSize: '11px', fontWeight: '700', color: '#5b21b6', textTransform: 'uppercase' }}
+                          >
                             Estatus:
                           </label>
                           <select
@@ -672,7 +784,8 @@ export default function HistoryView({
                               color: '#5b21b6',
                               fontWeight: '700',
                               fontSize: '12px',
-                              cursor: updatingEstatusId === recId ? 'wait' : 'pointer'
+                              cursor: updatingEstatusId === recId ? 'wait' : 'pointer',
+                              maxWidth: '100%',
                             }}
                           >
                             {ESTATUS_MANTENIMIENTO_OPTIONS.map((opt) => (
@@ -685,17 +798,51 @@ export default function HistoryView({
                       )}
 
                       {esMantenimiento && subData && !canEdit && (
-                        <span style={{ background: '#f5f3ff', color: '#5b21b6', padding: '5px 10px', borderRadius: '8px', fontSize: '12px', fontWeight: '700', border: '1px solid #ddd6fe' }}>
+                        <span
+                          style={{
+                            background: '#f5f3ff',
+                            color: '#5b21b6',
+                            padding: '5px 10px',
+                            borderRadius: '8px',
+                            fontSize: '12px',
+                            fontWeight: '700',
+                            border: '1px solid #ddd6fe',
+                          }}
+                        >
                           Estatus: {estatusActualLabel}
                         </span>
                       )}
 
                       {isActive ? (
-                        <span style={{ background: '#ede9fe', color: '#5b21b6', padding: '5px 10px', borderRadius: '8px', fontSize: '12px', fontWeight: '700', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                        <span
+                          style={{
+                            background: '#ede9fe',
+                            color: '#5b21b6',
+                            padding: '5px 10px',
+                            borderRadius: '8px',
+                            fontSize: '12px',
+                            fontWeight: '700',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                          }}
+                        >
                           <Clock size={14} /> Evento Activo
                         </span>
                       ) : (
-                        <span style={{ background: '#f5f3ff', color: '#6d28d9', padding: '5px 10px', borderRadius: '8px', fontSize: '12px', fontWeight: '700', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                        <span
+                          style={{
+                            background: '#f5f3ff',
+                            color: '#6d28d9',
+                            padding: '5px 10px',
+                            borderRadius: '8px',
+                            fontSize: '12px',
+                            fontWeight: '700',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                          }}
+                        >
                           <CheckCircle size={14} /> Finalizado
                         </span>
                       )}
@@ -709,62 +856,104 @@ export default function HistoryView({
                       justifyContent: 'space-between',
                       alignItems: 'center',
                       flexWrap: 'wrap',
-                      gap: '16px'
+                      gap: '14px',
+                      minWidth: 0,
                     }}
                   >
                     <div
                       style={{
                         display: 'grid',
-                        gridTemplateColumns: 'repeat(5, minmax(115px, 1fr))',
-                        gap: '14px',
-                        flex: '1 1 620px',
-                        alignItems: 'center'
+                        gridTemplateColumns: 'repeat(auto-fit, minmax(125px, 1fr))',
+                        gap: '12px 14px',
+                        flex: '1 1 260px',
+                        minWidth: 0,
+                        alignItems: 'start',
                       }}
                     >
-                      <div>
-                        <span style={{ fontSize: '11px', fontWeight: '700', color: '#64748b', display: 'block', textTransform: 'uppercase' }}>Tipo de Evento</span>
-                        <span style={{ fontSize: '13px', fontWeight: '700', color: '#7c3aed' }}>{getTipoEventoLabel(r)}</span>
+                      <div style={{ minWidth: 0 }}>
+                        <span style={{ fontSize: '11px', fontWeight: '700', color: '#64748b', display: 'block', textTransform: 'uppercase' }}>
+                          Tipo de Evento
+                        </span>
+                        <span style={{ fontSize: '13px', fontWeight: '700', color: '#7c3aed', display: 'block', overflowWrap: 'anywhere' }}>
+                          {getTipoEventoLabel(r)}
+                        </span>
                       </div>
 
-                      <div>
-                        <span style={{ fontSize: '11px', fontWeight: '700', color: '#64748b', display: 'block', textTransform: 'uppercase' }}>Clasificación</span>
-                        <span style={{ fontSize: '13px', fontWeight: '700', color: '#7c3aed' }}>
+                      <div style={{ minWidth: 0 }}>
+                        <span style={{ fontSize: '11px', fontWeight: '700', color: '#64748b', display: 'block', textTransform: 'uppercase' }}>
+                          Clasificación
+                        </span>
+                        <span style={{ fontSize: '13px', fontWeight: '700', color: '#7c3aed', display: 'block', overflowWrap: 'anywhere' }}>
                           {getClasificacionLabel(r)}
                         </span>
                       </div>
 
-                      <div>
-                        <span style={{ fontSize: '11px', fontWeight: '700', color: '#64748b', display: 'block', textTransform: 'uppercase' }}>Hora Entrada</span>
-                        <span style={{ fontSize: '13px', fontWeight: '600', color: '#334155' }}>{formatHora(subData?.horaEntrada)}</span>
+                      <div style={{ minWidth: 0 }}>
+                        <span style={{ fontSize: '11px', fontWeight: '700', color: '#64748b', display: 'block', textTransform: 'uppercase' }}>
+                          Hora Entrada
+                        </span>
+                        <span style={{ fontSize: '13px', fontWeight: '600', color: '#334155', display: 'block' }}>
+                          {formatHora(subData?.horaEntrada)}
+                        </span>
                       </div>
 
-                      <div>
-                        <span style={{ fontSize: '11px', fontWeight: '700', color: '#64748b', display: 'block', textTransform: 'uppercase' }}>Hora Salida</span>
-                        <span style={{ fontSize: '13px', fontWeight: '600', color: '#334155' }}>{formatHora(subData?.horaSalida)}</span>
+                      <div style={{ minWidth: 0 }}>
+                        <span style={{ fontSize: '11px', fontWeight: '700', color: '#64748b', display: 'block', textTransform: 'uppercase' }}>
+                          Hora Salida
+                        </span>
+                        <span style={{ fontSize: '13px', fontWeight: '600', color: '#334155', display: 'block' }}>
+                          {formatHora(subData?.horaSalida)}
+                        </span>
                       </div>
 
-                      <div>
-                        <span style={{ fontSize: '11px', fontWeight: '700', color: '#64748b', display: 'block', textTransform: 'uppercase' }}>Vueltas Perdidas</span>
-                        <span style={{ fontSize: '13px', fontWeight: '700', color: '#1e293b' }}>{subData?.vueltasPerdidas ?? 0}</span>
+                      <div style={{ minWidth: 0 }}>
+                        <span style={{ fontSize: '11px', fontWeight: '700', color: '#64748b', display: 'block', textTransform: 'uppercase' }}>
+                          Vueltas Perdidas
+                        </span>
+                        <span style={{ fontSize: '13px', fontWeight: '700', color: '#1e293b', display: 'block' }}>
+                          {subData?.vueltasPerdidas ?? 0}
+                        </span>
                       </div>
                     </div>
 
                     {/* Botones de Acción */}
-                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexShrink: 0 }}>
+                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', maxWidth: '100%' }}>
                       <button
+                        type="button"
                         onClick={() => handleOpenDetail(r)}
-                        style={{ background: '#f1f5f9', border: '1px solid #cbd5e1', padding: '8px 14px', borderRadius: '8px', cursor: 'pointer', fontSize: '12px', fontWeight: '600', color: '#334155', whiteSpace: 'nowrap' }}
+                        style={{
+                          background: '#f1f5f9',
+                          border: '1px solid #cbd5e1',
+                          padding: '8px 14px',
+                          borderRadius: '8px',
+                          cursor: 'pointer',
+                          fontSize: '12px',
+                          fontWeight: '600',
+                          color: '#334155',
+                          whiteSpace: 'nowrap',
+                        }}
                       >
                         Ver Detalle
                       </button>
                       {isActive && canEdit && (
                         <button
+                          type="button"
                           onClick={() => {
                             setClosingId(closingId === recId ? null : recId);
                             setHoraSalidaInput(getLocalDateTimeInput());
                             setVueltasPerdidasInput(subData?.vueltasPerdidas ?? 0);
                           }}
-                          style={{ background: '#7c3aed', color: '#fff', border: 'none', padding: '8px 14px', borderRadius: '8px', cursor: 'pointer', fontSize: '12px', fontWeight: '600', whiteSpace: 'nowrap' }}
+                          style={{
+                            background: '#7c3aed',
+                            color: '#fff',
+                            border: 'none',
+                            padding: '8px 14px',
+                            borderRadius: '8px',
+                            cursor: 'pointer',
+                            fontSize: '12px',
+                            fontWeight: '600',
+                            whiteSpace: 'nowrap',
+                          }}
                         >
                           Cerrar Evento
                         </button>
@@ -774,23 +963,103 @@ export default function HistoryView({
 
                   {/* Panel de Cierre Rápido */}
                   {closingId === recId && canEdit && (
-                    <div style={{ width: '100%', marginTop: '4px', background: '#f5f3ff', padding: '16px', borderRadius: '10px', border: '1px solid #ddd6fe' }}>
+                    <div
+                      style={{
+                        width: '100%',
+                        marginTop: '4px',
+                        background: '#f5f3ff',
+                        padding: '14px',
+                        borderRadius: '10px',
+                        border: '1px solid #ddd6fe',
+                        boxSizing: 'border-box',
+                      }}
+                    >
                       <h4 style={{ margin: '0 0 10px 0', fontSize: '13px', fontWeight: '700', color: '#5b21b6' }}>
                         Finalizar Evento Operativo
                       </h4>
                       <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'flex-end' }}>
-                        <div style={{ flex: 1, minWidth: '200px' }}>
-                          <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: '#5b21b6', marginBottom: '4px' }}>HORA DE SALIDA</label>
-                          <input type="datetime-local" value={horaSalidaInput} onChange={(e) => setHoraSalidaInput(e.target.value)} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', background: '#fff' }} />
+                        <div style={{ flex: '1 1 190px', minWidth: 0 }}>
+                          <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: '#5b21b6', marginBottom: '4px' }}>
+                            HORA DE SALIDA
+                          </label>
+                          <input
+                            type="datetime-local"
+                            value={horaSalidaInput}
+                            onChange={(e) => setHoraSalidaInput(e.target.value)}
+                            style={{
+                              width: '100%',
+                              padding: '8px',
+                              borderRadius: '6px',
+                              border: '1px solid #cbd5e1',
+                              fontSize: '13px',
+                              background: '#fff',
+                              boxSizing: 'border-box',
+                            }}
+                          />
                         </div>
-                        <div style={{ flex: 1, minWidth: '150px' }}>
-                          <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: '#5b21b6', marginBottom: '4px' }}>VUELTAS PERDIDAS</label>
-                          <input type="number" min="0" value={vueltasPerdidasInput} onChange={(e) => setVueltasPerdidasInput(Number(e.target.value))} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', background: '#fff' }} />
+                        <div style={{ flex: '1 1 130px', minWidth: 0 }}>
+                          <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: '#5b21b6', marginBottom: '4px' }}>
+                            VUELTAS PERDIDAS
+                          </label>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            placeholder="0"
+                            value={
+                              vueltasPerdidasInput === 0 || vueltasPerdidasInput === ''
+                                ? ''
+                                : vueltasPerdidasInput
+                            }
+                            onChange={(e) => {
+                              const soloNumeros = e.target.value.replace(/\D/g, '');
+                              setVueltasPerdidasInput(soloNumeros === '' ? '' : Number(soloNumeros));
+                            }}
+                            onBlur={(e) => {
+                              const limpio = Number(String(e.target.value).replace(/\D/g, '') || 0);
+                              setVueltasPerdidasInput(limpio);
+                            }}
+                            style={{
+                              width: '100%',
+                              padding: '8px',
+                              borderRadius: '6px',
+                              border: '1px solid #cbd5e1',
+                              fontSize: '13px',
+                              background: '#fff',
+                              boxSizing: 'border-box',
+                            }}
+                          />
                         </div>
-                        <button disabled={saving} onClick={() => handleCerrarEvento(r)} style={{ background: '#7c3aed', color: '#fff', border: 'none', padding: '9px 16px', borderRadius: '8px', fontWeight: '600', cursor: 'pointer', fontSize: '13px' }}>
+                        <button
+                          type="button"
+                          disabled={saving}
+                          onClick={() => handleCerrarEvento(r)}
+                          style={{
+                            background: '#7c3aed',
+                            color: '#fff',
+                            border: 'none',
+                            padding: '9px 16px',
+                            borderRadius: '8px',
+                            fontWeight: '600',
+                            cursor: 'pointer',
+                            fontSize: '13px',
+                          }}
+                        >
                           {saving ? 'Guardando...' : 'Confirmar Cierre'}
                         </button>
-                        <button onClick={() => setClosingId(null)} style={{ background: '#f1f5f9', color: '#334155', border: 'none', padding: '9px 16px', borderRadius: '8px', fontWeight: '600', cursor: 'pointer', fontSize: '13px' }}>
+                        <button
+                          type="button"
+                          onClick={() => setClosingId(null)}
+                          style={{
+                            background: '#f1f5f9',
+                            color: '#334155',
+                            border: 'none',
+                            padding: '9px 16px',
+                            borderRadius: '8px',
+                            fontWeight: '600',
+                            cursor: 'pointer',
+                            fontSize: '13px',
+                          }}
+                        >
                           Cancelar
                         </button>
                       </div>
@@ -816,14 +1085,16 @@ export default function HistoryView({
             paddingTop: '14px',
             borderTop: '1px solid #e2e8f0',
             fontSize: '13px',
-            color: '#475569'
+            color: '#475569',
+            minWidth: 0,
           }}
         >
-          <span>
-            Mostrando <strong>{records.length}</strong> de <strong>{paginacion.totalRegistros}</strong> registros · Página <strong>{paginacion.paginaActual}</strong> de <strong>{paginacion.totalPaginas}</strong>
+          <span style={{ overflowWrap: 'anywhere' }}>
+            Mostrando <strong>{records.length}</strong> de <strong>{paginacion.totalRegistros}</strong> registros · Página{' '}
+            <strong>{paginacion.paginaActual}</strong> de <strong>{paginacion.totalPaginas}</strong>
           </span>
 
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
             <button
               type="button"
               disabled={!paginacion.tienePaginaAnterior || pagina <= 1}
@@ -832,10 +1103,10 @@ export default function HistoryView({
                 padding: '7px 14px',
                 borderRadius: '8px',
                 border: '1px solid #cbd5e1',
-                backgroundColor: (!paginacion.tienePaginaAnterior || pagina <= 1) ? '#f8fafc' : '#ffffff',
-                color: (!paginacion.tienePaginaAnterior || pagina <= 1) ? '#94a3b8' : '#334155',
+                backgroundColor: !paginacion.tienePaginaAnterior || pagina <= 1 ? '#f8fafc' : '#ffffff',
+                color: !paginacion.tienePaginaAnterior || pagina <= 1 ? '#94a3b8' : '#334155',
                 fontWeight: '600',
-                cursor: (!paginacion.tienePaginaAnterior || pagina <= 1) ? 'not-allowed' : 'pointer'
+                cursor: !paginacion.tienePaginaAnterior || pagina <= 1 ? 'not-allowed' : 'pointer',
               }}
             >
               Anterior
@@ -849,10 +1120,12 @@ export default function HistoryView({
                 padding: '7px 14px',
                 borderRadius: '8px',
                 border: 'none',
-                backgroundColor: (!paginacion.tienePaginaSiguiente || pagina >= paginacion.totalPaginas) ? '#ddd6fe' : '#7c3aed',
+                backgroundColor:
+                  !paginacion.tienePaginaSiguiente || pagina >= paginacion.totalPaginas ? '#ddd6fe' : '#7c3aed',
                 color: '#ffffff',
                 fontWeight: '600',
-                cursor: (!paginacion.tienePaginaSiguiente || pagina >= paginacion.totalPaginas) ? 'not-allowed' : 'pointer'
+                cursor:
+                  !paginacion.tienePaginaSiguiente || pagina >= paginacion.totalPaginas ? 'not-allowed' : 'pointer',
               }}
             >
               Siguiente
