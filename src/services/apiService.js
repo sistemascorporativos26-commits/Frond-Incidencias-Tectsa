@@ -116,6 +116,8 @@ export const apiService = {
   // ==========================================================
   getRegistros: () => apiFetch('/RegistroOperativo'),
   getRegistroById: (id) => apiFetch(`/RegistroOperativo/${id}`),
+  getRegistrosPorTipoPaginado: (tipoEvento, pagina = 1) =>
+  apiFetch(`/RegistroOperativo/tipo/${tipoEvento}/paginado?pagina=${pagina}`),
 
   crearRegistro: (payload) => apiFetch('/RegistroOperativo', {
     method: 'POST',
@@ -184,7 +186,6 @@ export const apiService = {
       method: 'PATCH',
       body: JSON.stringify(payload),
     }),
-
 
   // ==========================================================
   // CATÁLOGOS: UNIDADES
@@ -290,4 +291,82 @@ export const apiService = {
     method: 'PATCH',
     body: JSON.stringify(payload),
   }),
+
+  // ==========================================================
+  // CATÁLOGOS: TRABAJADORES
+  // ==========================================================
+  getTrabajadores: () => apiFetch('/Trabajador'),
+  getTrabajadorById: (id) => apiFetch(`/Trabajador/${id}`),
+  crearTrabajador: (payload) => apiFetch('/Trabajador', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  }),
+  actualizarTrabajador: (id, payload) => apiFetch(`/Trabajador/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  }),
+  eliminarTrabajador: (id) => apiFetch(`/Trabajador/${id}`, {
+    method: 'DELETE',
+  }),
+
+  // ==========================================================
+  // ASISTENCIA E INASISTENCIA DE TRABAJADORES
+  // ==========================================================
+  
+  // --- ASISTENCIAS ---
+  registrarAsistenciaTrabajador: (payload) => 
+    apiFetch('/Asistencia', {
+      method: 'POST',
+      body: JSON.stringify(payload), // { trabajadorId, descripcion }
+    }),
+
+  getAsistenciasTrabajadoresPorFecha: (fecha) =>
+    apiFetch(`/Asistencia/fecha/${fecha}`),
+
+  getAsistenciaTrabajadorPorFecha: (trabajadorId, fecha) =>
+    apiFetch(`/Asistencia/trabajador/${trabajadorId}/fecha/${fecha}`),
+
+  getAsistenciaTrabajadorById: (id) => 
+    apiFetch(`/Asistencia/${id}`),
+
+  actualizarAsistenciaTrabajador: (id, payload) =>
+    apiFetch(`/Asistencia/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload), // { estadoJornada, descripcion }
+    }),
+
+  registrarSalidaAsistenciaTrabajador: (id) =>
+    apiFetch(`/Asistencia/${id}/salida`, {
+      method: 'PUT', // Sin JSON en el cuerpo
+    }),
+
+  // --- INASISTENCIAS ---
+  registrarInasistenciaTrabajador: (payload) =>
+    apiFetch('/Asistencia/inasistencia', {
+      method: 'POST',
+      body: JSON.stringify(payload), // { trabajadorId, causa, descripcion }
+    }),
+
+  getInasistenciasTrabajadoresPorFecha: (fecha) =>
+    apiFetch(`/Asistencia/inasistencias/fecha/${fecha}`),
+
+  getInasistenciaTrabajadorPorFecha: (trabajadorId, fecha) =>
+    apiFetch(`/Asistencia/inasistencia/trabajador/${trabajadorId}/fecha/${fecha}`),
+
+  getInasistenciaTrabajadorById: (id) =>
+    apiFetch(`/Asistencia/inasistencia/${id}`),
+
+  actualizarInasistenciaTrabajador: (id, payload) =>
+    apiFetch(`/Asistencia/inasistencia/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload), // { causa, descripcion }
+    }),
+
+  // --- ELIMINAR (OPCIONAL / COMENTADO PARA USO FUTURO) ---
+  /*
+  eliminarAsistenciaTrabajador: (id) =>
+    apiFetch(`/Asistencia/${id}`, {
+      method: 'DELETE',
+    }),
+  */
 };

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { CheckCircle2, XCircle, Loader2, LogOut, LogIn, AlertCircle, Bus } from 'lucide-react';
-import { apiService } from '../services/apiService';
+import { apiService } from '../../services/apiService';
 
 export default function ScanQrUnidadView() {
   const [status, setStatus] = useState('loading'); // 'loading' | 'confirmar-entrada' | 'confirmar-salida' | 'success' | 'error'

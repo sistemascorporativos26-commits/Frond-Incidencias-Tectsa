@@ -396,12 +396,34 @@ export default function EventForm({
             Kilometraje *
           </label>
           <input
-            type="number"
-            min="0"
+            type="text"
+            inputMode="numeric"
+            placeholder="Ej. 125400"
             required
-            value={formData.inspeccion.kilometraje}
-            onChange={(e) => handleInspeccionFieldChange('kilometraje', Number(e.target.value))}
-            style={{ width: '100%', padding: '9px 12px', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '14px', background: '#fff' }}
+            value={
+              formData.inspeccion.kilometraje === 0 || formData.inspeccion.kilometraje === ''
+                ? ''
+                : formData.inspeccion.kilometraje
+            }
+            onChange={(e) => {
+              const soloNumeros = e.target.value.replace(/\D/g, '');
+              handleInspeccionFieldChange(
+                'kilometraje',
+                soloNumeros === '' ? '' : Number(soloNumeros)
+              );
+            }}
+            onBlur={(e) => {
+              const limpio = Number(String(e.target.value).replace(/\D/g, '') || 0);
+              handleInspeccionFieldChange('kilometraje', limpio);
+            }}
+            style={{
+              width: '100%',
+              padding: '9px 12px',
+              border: '1px solid #cbd5e1',
+              borderRadius: '8px',
+              fontSize: '14px',
+              background: '#fff',
+            }}
           />
         </div>
 

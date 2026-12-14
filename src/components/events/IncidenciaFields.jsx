@@ -112,20 +112,40 @@ export default function IncidenciaFields({ data, onChange, imagenesFiles = [], o
           </div>
         )}
 
-        <div>
+       <div>
           <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>
             Vueltas Perdidas
           </label>
           <input
-            type="number"
-            min="0"
+            type="text"
+            inputMode="numeric"
             placeholder="0"
-            value={data.vueltasPerdidas ?? 0}
-            onChange={(e) => onChange('vueltasPerdidas', Number(e.target.value))}
-            style={{ width: '100%', padding: '9px 12px', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '14px', background: '#fff' }}
+            value={
+              data.vueltasPerdidas === 0 ||
+              data.vueltasPerdidas === '' ||
+              data.vueltasPerdidas === null ||
+              data.vueltasPerdidas === undefined
+                ? ''
+                : data.vueltasPerdidas
+            }
+            onChange={(e) => {
+              const soloNumeros = e.target.value.replace(/\D/g, '');
+              onChange('vueltasPerdidas', soloNumeros === '' ? '' : Number(soloNumeros));
+            }}
+            onBlur={(e) => {
+              const limpio = Number(String(e.target.value).replace(/\D/g, '') || 0);
+              onChange('vueltasPerdidas', limpio);
+            }}
+            style={{
+              width: '100%',
+              padding: '9px 12px',
+              border: '1px solid #cbd5e1',
+              borderRadius: '8px',
+              fontSize: '14px',
+              background: '#fff',
+            }}
           />
         </div>
-
         <div>
           <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>
             Hora de Entrada *

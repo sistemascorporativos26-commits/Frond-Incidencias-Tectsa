@@ -4,6 +4,7 @@ import {
   Activity,
   History,
   QrCode,
+  ClipboardCheck,
   PlusCircle,
   Truck,
   MapPin,
@@ -24,9 +25,12 @@ import UnitsView from './views/Catalog/UnitsView';
 import OperatorsView from './views/Catalog/OperatorsView';
 import RoutesView from './views/Catalog/RoutesView';
 import UsersView from './views/Catalog/UsersView';
+import TrabajadoresView from './views/Catalog/TrabajadoresView';
 import PermisosView from './views/PermisosView';
-import QrGeneratorView from './views/QrGeneratorView';
-import ScanQrUnidadView from './views/ScanQrUnidadView';
+import QrGeneratorView from './views/Scan/QrGeneratorView';
+import ScanQrUnidadView from './views/Scan/ScanQrUnidadView';
+import ScanQrTrabajadorView from './views/Scan/ScanQrTrabajadorView';
+import AsistenciasTrabajadoresView from './views/AsistenciasTrabajadoresView';
 import FormView from './views/FormView';
 import HistoryView from './views/HistoryView';
 import MonitorAsistenciaUnidadesView from './views/MonitorAsistenciaUnidadesView';
@@ -45,6 +49,7 @@ const ADMIN_SUBMENU_LABELS = {
   'alta-ruta': 'Alta de Ruta',
   'alta-operador': 'Alta de Operador',
   'alta-usuario': 'Alta de Usuario',
+  'alta-trabajador': 'Alta de Trabajador',
   'admin-permisos': 'Admin. de Permisos'
 };
 
@@ -78,9 +83,10 @@ export default function App() {
     recargarCatalogos
   } = useCatalogos(token, activeTab);
 
-  // DETECCIÓN DEL QR DE UNIDAD
+  // DETECCIÓN DE QR POR QUERY PARAM
   const urlParams = new URLSearchParams(window.location.search);
   const tieneParametroUnidad = urlParams.has('unidad') || urlParams.has('u');
+  const tieneParametroTrabajador = urlParams.has('trabajador') || urlParams.has('t');
 
   // CARGAR PERMISOS DEL USUARIO
   useEffect(() => {
@@ -118,6 +124,9 @@ export default function App() {
   );
 
   const accesosAdmin = permisos?.administracion?.accesos || [];
+  const puedeVerAsistenciasTrabajadores =
+    esAdministrador ||
+    modulosVisibles.some(m => m.clave === 'asistencias-trabajadores');
 
   const accionesRegistro = obtenerAcciones(permisos, 'registro');
   const accionesHistorial = obtenerAcciones(permisos, 'historial');
@@ -127,10 +136,12 @@ export default function App() {
   const accesosDirectos = {
     'admin-permisos': Boolean(esTI),
     qr: Boolean(esAdministrador && accesosAdmin.includes('qr')),
+    'asistencias-trabajadores': Boolean(puedeVerAsistenciasTrabajadores),
     'alta-unidad': Boolean(esAdministrador && accesosAdmin.includes('alta-unidad')),
     'alta-ruta': Boolean(esAdministrador && accesosAdmin.includes('alta-ruta')),
     'alta-operador': Boolean(esAdministrador && accesosAdmin.includes('alta-operador')),
-    'alta-usuario': Boolean(esAdministrador && accesosAdmin.includes('alta-usuario'))
+    'alta-usuario': Boolean(esAdministrador && accesosAdmin.includes('alta-usuario')),
+    'alta-trabajador': Boolean(esAdministrador)
   };
 
   // EVITAR PERMANECER EN UNA VISTA SIN PERMISOS (sin if)
@@ -142,7 +153,7 @@ export default function App() {
 
     const siguienteTab = tienePermiso ? activeTab : (modulosVisibles[0]?.clave || '');
     permisos && siguienteTab !== activeTab && setActiveTab(siguienteTab);
-  }, [permisos, activeTab, esTI, esAdministrador, accesosAdmin, modulosVisibles]);
+  }, [permisos, activeTab, esTI, esAdministrador, accesosAdmin, modulosVisibles, puedeVerAsistenciasTrabajadores]);
 
   // CERRAR DROPDOWN AL HACER CLIC FUERA
   useEffect(() => {
@@ -212,11 +223,25 @@ export default function App() {
 
   const activeSectionLabel =
     modulosConfig[activeTab]?.nombre ||
-    (activeTab === 'qr' ? 'Generador QR' : ADMIN_SUBMENU_LABELS[activeTab] || 'Menú');
+    (activeTab === 'qr'
+      ? 'Generador QR'
+      : activeTab === 'asistencias-trabajadores'
+        ? 'Asistencias Trabajadores'
+        : ADMIN_SUBMENU_LABELS[activeTab] || 'Menú');
 
   if (tieneParametroUnidad) {
     return (
       <ScanQrUnidadView
+        onVolverAlInicio={() => {
+          window.location.href = window.location.pathname;
+        }}
+      />
+    );
+  }
+
+  if (tieneParametroTrabajador) {
+    return (
+      <ScanQrTrabajadorView
         onVolverAlInicio={() => {
           window.location.href = window.location.pathname;
         }}
@@ -359,6 +384,16 @@ export default function App() {
                   <span>Generador QR</span>
                 </button>
               )}
+
+              {puedeVerAsistenciasTrabajadores && (
+                <button
+                  className={`nav-item ${activeTab === 'asistencias-trabajadores' ? 'active' : ''}`}
+                  onClick={() => handleSelectTab('asistencias-trabajadores')}
+                >
+                  <ClipboardCheck size={18} />
+                  <span>Asistencias Trabajadores</span>
+                </button>
+              )}
             </div>
 
             {esAdministrador && (
@@ -371,6 +406,7 @@ export default function App() {
                       'alta-ruta',
                       'alta-operador',
                       'alta-usuario',
+                      'alta-trabajador',
                       'admin-permisos'
                     ].includes(activeTab) ? 'active' : ''
                   }`}
@@ -430,6 +466,15 @@ export default function App() {
                       </button>
                     )}
 
+                    <button
+                      type="button"
+                      className={`dropdown-item ${activeTab === 'alta-trabajador' ? 'active' : ''}`}
+                      onClick={() => handleSelectSubmenu('alta-trabajador')}
+                    >
+                      <UserPlus size={16} />
+                      <span>Alta de Trabajador</span>
+                    </button>
+
                     {esTI && (
                       <button
                         type="button"
@@ -450,13 +495,13 @@ export default function App() {
 
       <main className="main-content">
         {/* FORMULARIO */}
-{activeTab === 'registro' &&
-  modulosVisibles.some(m => m.clave === 'registro') && (
-    <FormView
-      acciones={accionesRegistro}
-      puedeCrear={accionesRegistro?.crear}
-    />
-  )}
+        {activeTab === 'registro' &&
+          modulosVisibles.some(m => m.clave === 'registro') && (
+            <FormView
+              acciones={accionesRegistro}
+              puedeCrear={accionesRegistro?.crear}
+            />
+          )}
 
         {/* HISTORIAL */}
         {activeTab === 'historial' &&
@@ -482,6 +527,7 @@ export default function App() {
               acciones={accionesSupervision}
             />
           )}
+
         {/* REPORTES DE CONDUCTORES */}
         {activeTab === 'reportes-conductores' &&
           modulosVisibles.some(m => m.clave === 'reportes-conductores') && (
@@ -501,6 +547,12 @@ export default function App() {
           esAdministrador &&
           accesosAdmin.includes('qr') && (
             <QrGeneratorView />
+          )}
+
+        {/* ASISTENCIAS DE TRABAJADORES */}
+        {activeTab === 'asistencias-trabajadores' &&
+          puedeVerAsistenciasTrabajadores && (
+            <AsistenciasTrabajadoresView />
           )}
 
         {/* VISTAS ADMINISTRATIVAS Y CATÁLOGOS */}
@@ -526,6 +578,15 @@ export default function App() {
           esAdministrador &&
           accesosAdmin.includes('alta-usuario') && (
             <UsersView />
+          )}
+
+        {activeTab === 'alta-trabajador' &&
+          esAdministrador && (
+            <TrabajadoresView
+              esAdmin={esAdministrador}
+              rol={user?.rol || permisos?.usuario?.rol}
+              usuario={user}
+            />
           )}
 
         {/* ADMINISTRACIÓN DE PERMISOS */}

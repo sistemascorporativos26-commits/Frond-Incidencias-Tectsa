@@ -103,6 +103,15 @@ export default function HistoryView({
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
+  const [pagina, setPagina] = useState(1);
+      const [paginacion, setPaginacion] = useState({
+      paginaActual: 1,
+      tamañoPagina: 50,
+      totalRegistros: 0,
+      totalPaginas: 1,
+      tienePaginaAnterior: false,
+      tienePaginaSiguiente: false,
+    });
 
   // Estado local para el Modal de Detalle
   const [localSelectedRecord, setLocalSelectedRecord] = useState(null);
@@ -245,21 +254,39 @@ export default function HistoryView({
     return updater();
   };
 
+
   // Cargar registros por tipo
-  const loadTabData = useCallback(async () => {
-    setLoading(true);
-    const tabConfig = TABS.find(t => t.key === activeTab);
-    try {
-      const data = tabConfig ? await apiService.getRegistrosPorTipo(tabConfig.typeId) : [];
-      const list = Array.isArray(data) ? data : (data?.datos || []);
-      setRecords(tabConfig ? list : []);
-    } catch (err) {
-      console.error(`Error al cargar registros para ${activeTab}:`, err);
+ const loadTabData = useCallback(async () => {
+  setLoading(true);
+  const tabConfig = TABS.find(t => t.key === activeTab);
+  try {
+    if (!tabConfig) {
       setRecords([]);
-    } finally {
-      setLoading(false);
+      return;
     }
-  }, [activeTab]);
+
+    const data = typeof apiService.getRegistrosPorTipoPaginado === 'function'
+      ? await apiService.getRegistrosPorTipoPaginado(tabConfig.typeId, pagina)
+      : await apiService.getRegistrosPorTipo(tabConfig.typeId);
+
+    const list = Array.isArray(data) ? data : (data?.datos || []);
+    setRecords(list);
+
+    setPaginacion({
+      paginaActual: data?.paginaActual ?? pagina,
+      tamañoPagina: data?.tamañoPagina ?? list.length,
+      totalRegistros: data?.totalRegistros ?? list.length,
+      totalPaginas: Math.max(1, data?.totalPaginas ?? 1),
+      tienePaginaAnterior: Boolean(data?.tienePaginaAnterior),
+      tienePaginaSiguiente: Boolean(data?.tienePaginaSiguiente),
+    });
+  } catch (err) {
+    console.error(`Error al cargar registros para ${activeTab}:`, err);
+    setRecords([]);
+  } finally {
+    setLoading(false);
+  }
+}, [activeTab, pagina]);
 
   useEffect(() => {
     loadTabData();
@@ -509,7 +536,11 @@ export default function HistoryView({
         {TABS.map((tab) => (
           <button
             key={tab.key}
-            onClick={() => { setActiveTab(tab.key); setClosingId(null); }}
+            onClick={() => {
+              setActiveTab(tab.key);
+              setPagina(1);
+              setClosingId(null);
+            }}
             style={{
               padding: '9px 18px',
               borderRadius: '8px',
@@ -769,6 +800,64 @@ export default function HistoryView({
               );
             })
           )}
+        </div>
+      )}
+
+      {/* PAGINACIÓN */}
+      {!loading && paginacion.totalRegistros > 0 && (
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '12px',
+            marginTop: '20px',
+            paddingTop: '14px',
+            borderTop: '1px solid #e2e8f0',
+            fontSize: '13px',
+            color: '#475569'
+          }}
+        >
+          <span>
+            Mostrando <strong>{records.length}</strong> de <strong>{paginacion.totalRegistros}</strong> registros · Página <strong>{paginacion.paginaActual}</strong> de <strong>{paginacion.totalPaginas}</strong>
+          </span>
+
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+            <button
+              type="button"
+              disabled={!paginacion.tienePaginaAnterior || pagina <= 1}
+              onClick={() => setPagina((prev) => Math.max(1, prev - 1))}
+              style={{
+                padding: '7px 14px',
+                borderRadius: '8px',
+                border: '1px solid #cbd5e1',
+                backgroundColor: (!paginacion.tienePaginaAnterior || pagina <= 1) ? '#f8fafc' : '#ffffff',
+                color: (!paginacion.tienePaginaAnterior || pagina <= 1) ? '#94a3b8' : '#334155',
+                fontWeight: '600',
+                cursor: (!paginacion.tienePaginaAnterior || pagina <= 1) ? 'not-allowed' : 'pointer'
+              }}
+            >
+              Anterior
+            </button>
+
+            <button
+              type="button"
+              disabled={!paginacion.tienePaginaSiguiente || pagina >= paginacion.totalPaginas}
+              onClick={() => setPagina((prev) => prev + 1)}
+              style={{
+                padding: '7px 14px',
+                borderRadius: '8px',
+                border: 'none',
+                backgroundColor: (!paginacion.tienePaginaSiguiente || pagina >= paginacion.totalPaginas) ? '#ddd6fe' : '#7c3aed',
+                color: '#ffffff',
+                fontWeight: '600',
+                cursor: (!paginacion.tienePaginaSiguiente || pagina >= paginacion.totalPaginas) ? 'not-allowed' : 'pointer'
+              }}
+            >
+              Siguiente
+            </button>
+          </div>
         </div>
       )}
 
