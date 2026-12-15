@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   ClipboardCheck,
   RefreshCw,
@@ -13,6 +13,9 @@ import {
   X,
   Save,
   FileSpreadsheet,
+  ChevronDown,
+  Search,
+  Check,
 } from 'lucide-react';
 import { apiService } from '../services/apiService';
 
@@ -21,27 +24,21 @@ const CAUSAS_INASISTENCIA = [
   'Problemas personales',
   'Permiso con goce de sueldo',
   'Permiso sin goce de sueldo',
-  'Incapacidad médica (IMSS)',
+  'Incapacidad',
   'Falta injustificada',
   'Vacaciones',
   'Comisión de trabajo',
-  'Otro',
 ];
 
 const MOTIVOS_ASISTENCIA_SALIDA = [
-  'Registro manual',
-  'Entrada normal',
-  'Jornada completa sin novedad',
-  'Jornada incompleta por salida anticipada',
+  'Permiso con goce de sueldo',
+  'Permiso sin goce de sueldo',
   'Salida por cita médica',
   'Salida por emergencia personal',
-  'Salida por comisión / diligencia laboral',
-  'Retardo justificado',
-  'Otro',
 ];
 
 const ESTADOS_JORNADA = [
-  { value: 1, label: 'Jornada Normal / Completa' },
+  { value: 1, label: 'Jornada Completa' },
   { value: 2, label: 'Jornada Incompleta' },
 ];
 
@@ -65,6 +62,12 @@ const getRegistroId = (item) =>
 const getTrabajadorIdItem = (item) =>
   item?.trabajadorId || item?.TrabajadorId || item?.trabajador?.id || '';
 
+const esRegistroInasistencia = (item) => {
+  if (item?._tipoRegistro === 'inasistencia') return true;
+  if (item?._tipoRegistro === 'asistencia') return false;
+  return item?.horaEntrada === undefined && item?.HoraEntrada === undefined;
+};
+
 export default function AsistenciasTrabajadoresView() {
   const [fechaConsulta, setFechaConsulta] = useState(getHoyIsoDate);
   const [registros, setRegistros] = useState([]);
@@ -78,14 +81,19 @@ export default function AsistenciasTrabajadoresView() {
   const [trabajadorId, setTrabajadorId] = useState('');
   const [causaInasistencia, setCausaInasistencia] = useState(CAUSAS_INASISTENCIA[0]);
 
-  // Modal de Edición
+  // Dropdown desplegable con scroll para trabajadores dentro del modal
+  const [dropdownTrabajadorOpen, setDropdownTrabajadorOpen] = useState(false);
+  const [filtroTrabajador, setFiltroTrabajador] = useState('');
+  const dropdownRef = useRef(null);
+
+  // Modal de Edición (sin editar descripción; conserva su valor original)
   const [editModal, setEditModal] = useState({
     show: false,
     item: null,
     esInasistencia: false,
     estadoJornada: 1,
-    motivoSelect: 'Registro manual',
-    descripcion: '',
+    motivoSelect: '',
+    descripcionOriginal: '',
     causaSelect: CAUSAS_INASISTENCIA[0],
   });
 
@@ -95,6 +103,16 @@ export default function AsistenciasTrabajadoresView() {
     setToast({ show: true, message, type });
     setTimeout(() => setToast((prev) => ({ ...prev, show: false })), 4000);
   };
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setDropdownTrabajadorOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const cargarCatalogoTrabajadores = useCallback(async () => {
     try {
@@ -170,9 +188,24 @@ export default function AsistenciasTrabajadoresView() {
     return encontrado?.nombre || encontrado?.Nombre || `ID: ${idItem || 'Desconocido'}`;
   };
 
+  const trabajadorSeleccionadoObj = trabajadores.find(
+    (tr) => String(tr?.id || tr?.Id || '') === String(trabajadorId)
+  );
+  const nombreTrabajadorSeleccionado =
+    trabajadorSeleccionadoObj?.nombre ||
+    trabajadorSeleccionadoObj?.Nombre ||
+    'Selecciona un trabajador...';
+
+  const trabajadoresFiltrados = trabajadores.filter((tr) => {
+    const nombre = String(tr?.nombre || tr?.Nombre || '').toLowerCase();
+    return nombre.includes(filtroTrabajador.trim().toLowerCase());
+  });
+
   const handleAbrirModalRegistro = () => {
     setTipoRegistro('asistencia');
     setCausaInasistencia(CAUSAS_INASISTENCIA[0]);
+    setFiltroTrabajador('');
+    setDropdownTrabajadorOpen(false);
     if (trabajadores.length > 0 && !trabajadorId) {
       setTrabajadorId(String(trabajadores[0]?.id || trabajadores[0]?.Id || ''));
     }
@@ -235,41 +268,42 @@ export default function AsistenciasTrabajadoresView() {
     }
   };
 
-  // Abrir Modal de Edición conservando los valores iniciales del registro
+  // Abrir Modal de Edición conservando la descripción original sin permitir editarla
   const abrirModalEdicion = (item) => {
-    const esInasist =
-      item._tipoRegistro === 'inasistencia' || Boolean(item.causa || item.Causa);
+    const esInasist = esRegistroInasistencia(item);
     const descInicial = item.descripcion ?? item.Descripcion ?? '';
+    const causaActual = String(item.causa ?? item.Causa ?? '').trim();
 
     if (esInasist) {
-      const causaActual = item.causa || item.Causa || CAUSAS_INASISTENCIA[0];
       setEditModal({
         show: true,
         item,
         esInasistencia: true,
         estadoJornada: 1,
-        motivoSelect: 'Registro manual',
-        descripcion: descInicial,
-        causaSelect: CAUSAS_INASISTENCIA.includes(causaActual) ? causaActual : 'Otro',
+        motivoSelect: '',
+        descripcionOriginal: descInicial,
+        causaSelect: CAUSAS_INASISTENCIA.includes(causaActual)
+          ? causaActual
+          : CAUSAS_INASISTENCIA[0],
       });
     } else {
       const estadoActual = Number(item.estadoJornada ?? item.EstadoJornada ?? 1);
-      const motivoMatch = MOTIVOS_ASISTENCIA_SALIDA.find((m) =>
-        String(descInicial).startsWith(m)
+      const motivoMatch = MOTIVOS_ASISTENCIA_SALIDA.find(
+        (m) => m.toLowerCase() === causaActual.toLowerCase()
       );
       setEditModal({
         show: true,
         item,
         esInasistencia: false,
         estadoJornada: estadoActual || 1,
-        motivoSelect: motivoMatch || 'Registro manual',
-        descripcion: descInicial,
+        motivoSelect: motivoMatch || MOTIVOS_ASISTENCIA_SALIDA[0],
+        descripcionOriginal: descInicial,
         causaSelect: CAUSAS_INASISTENCIA[0],
       });
     }
   };
 
-  // Guardar cambios de edición conservando el valor ingresado/inicial en descripción
+  // Guardar cambios de edición conservando intacta la descripción original
   const handleGuardarEdicion = async (e) => {
     e.preventDefault();
     const id = getRegistroId(editModal.item);
@@ -280,13 +314,17 @@ export default function AsistenciasTrabajadoresView() {
       if (editModal.esInasistencia) {
         await apiService.actualizarInasistenciaTrabajador(id, {
           causa: editModal.causaSelect,
-          descripcion: editModal.descripcion,
+          descripcion: editModal.descripcionOriginal,
         });
         showToast('Inasistencia actualizada con éxito', 'success');
       } else {
+        const esIncompleta = Number(editModal.estadoJornada) === 2;
+        const causaFinal = esIncompleta ? editModal.motivoSelect || '' : '';
+
         await apiService.actualizarAsistenciaTrabajador(id, {
           estadoJornada: Number(editModal.estadoJornada || 1),
-          descripcion: editModal.descripcion,
+          descripcion: editModal.descripcionOriginal,
+          causa: causaFinal,
         });
         showToast('Asistencia actualizada con éxito', 'success');
       }
@@ -310,8 +348,7 @@ export default function AsistenciasTrabajadoresView() {
 
     const filasHtml = registros
       .map((item) => {
-        const esInasist =
-          item._tipoRegistro === 'inasistencia' || Boolean(item.causa || item.Causa);
+        const esInasist = esRegistroInasistencia(item);
         const estadoJornada = Number(item?.estadoJornada ?? item?.EstadoJornada ?? 1);
         const estatusTexto = esInasist
           ? 'Inasistencia'
@@ -319,7 +356,7 @@ export default function AsistenciasTrabajadoresView() {
             ? 'Jornada Incompleta'
             : 'Asistencia';
         const nombre = obtenerNombreTrabajador(item);
-        const causa = esInasist ? (item?.causa || item?.Causa || '') : '';
+        const causa = item?.causa ?? item?.Causa ?? '';
         const descripcion = item?.descripcion ?? item?.Descripcion ?? '';
         const entrada = esInasist ? '' : formatHora(item?.horaEntrada || item?.HoraEntrada);
         const salida = esInasist ? '' : formatHora(item?.horaSalida || item?.HoraSalida);
@@ -533,524 +570,6 @@ export default function AsistenciasTrabajadoresView() {
         </div>
       </div>
 
-      {/* MODAL PARA REGISTRAR ASISTENCIA / INASISTENCIA */}
-      {isModalOpen && (
-        <div
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            width: '100vw',
-            height: '100vh',
-            background: 'rgba(15, 23, 42, 0.55)',
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            zIndex: 9999,
-            backdropFilter: 'blur(4px)',
-            padding: '16px',
-          }}
-        >
-          <div
-            style={{
-              background: '#fff',
-              padding: '28px',
-              borderRadius: '14px',
-              width: '100%',
-              maxWidth: '480px',
-              boxShadow: '0 25px 50px -12px rgba(76, 29, 149, 0.25)',
-              border: '1px solid #ddd6fe',
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: '20px',
-              }}
-            >
-              <h3 style={{ fontSize: '18px', fontWeight: '700', color: '#4c1d95', margin: 0 }}>
-                Registrar Asistencia o Falta
-              </h3>
-              <button
-                type="button"
-                onClick={() => setIsModalOpen(false)}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }}
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            <form
-              onSubmit={handleRegistrar}
-              style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}
-            >
-              <div>
-                <label
-                  style={{
-                    display: 'block',
-                    fontSize: '12px',
-                    fontWeight: '700',
-                    color: '#5b21b6',
-                    marginBottom: '6px',
-                  }}
-                >
-                  Tipo de Registro *
-                </label>
-                <select
-                  value={tipoRegistro}
-                  onChange={(e) => {
-                    setTipoRegistro(e.target.value);
-                    setCausaInasistencia(CAUSAS_INASISTENCIA[0]);
-                  }}
-                  style={{
-                    width: '100%',
-                    padding: '10px 12px',
-                    borderRadius: '8px',
-                    border: '1px solid #cbd5e1',
-                    fontSize: '14px',
-                    background: '#faf5ff',
-                    color: '#1e293b',
-                    fontWeight: '600',
-                  }}
-                >
-                  <option value="asistencia">Asistencia</option>
-                  <option value="inasistencia">Inasistencia</option>
-                </select>
-              </div>
-
-              <div>
-                <label
-                  style={{
-                    display: 'block',
-                    fontSize: '12px',
-                    fontWeight: '700',
-                    color: '#5b21b6',
-                    marginBottom: '6px',
-                  }}
-                >
-                  Trabajador *
-                </label>
-                {trabajadores.length > 0 ? (
-                  <select
-                    value={trabajadorId}
-                    onChange={(e) => setTrabajadorId(e.target.value)}
-                    required
-                    style={{
-                      width: '100%',
-                      padding: '10px 12px',
-                      borderRadius: '8px',
-                      border: '1px solid #cbd5e1',
-                      fontSize: '14px',
-                      background: '#fff',
-                      color: '#1e293b',
-                    }}
-                  >
-                    <option value="">Selecciona un trabajador...</option>
-                    {trabajadores.map((tr) => {
-                      const id = tr?.id || tr?.Id || '';
-                      const nombre = tr?.nombre || tr?.Nombre || id;
-                      return (
-                        <option key={id} value={id}>
-                          {nombre}
-                        </option>
-                      );
-                    })}
-                  </select>
-                ) : (
-                  <input
-                    type="text"
-                    placeholder="ID del trabajador..."
-                    value={trabajadorId}
-                    onChange={(e) => setTrabajadorId(e.target.value)}
-                    required
-                    style={{
-                      width: '100%',
-                      padding: '10px 12px',
-                      borderRadius: '8px',
-                      border: '1px solid #cbd5e1',
-                      fontSize: '14px',
-                    }}
-                  />
-                )}
-              </div>
-
-              {tipoRegistro === 'inasistencia' && (
-                <div>
-                  <label
-                    style={{
-                      display: 'block',
-                      fontSize: '12px',
-                      fontWeight: '700',
-                      color: '#5b21b6',
-                      marginBottom: '6px',
-                    }}
-                  >
-                    Causa de Inasistencia *
-                  </label>
-                  <select
-                    value={causaInasistencia}
-                    onChange={(e) => setCausaInasistencia(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '10px 12px',
-                      borderRadius: '8px',
-                      border: '1px solid #cbd5e1',
-                      fontSize: '14px',
-                      background: '#fff',
-                      color: '#1e293b',
-                    }}
-                  >
-                    {CAUSAS_INASISTENCIA.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              <div
-                style={{
-                  display: 'flex',
-                  gap: '12px',
-                  justifyContent: 'flex-end',
-                  marginTop: '8px',
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  disabled={saving}
-                  style={{
-                    padding: '10px 16px',
-                    background: '#f1f5f9',
-                    color: '#334155',
-                    border: 'none',
-                    borderRadius: '8px',
-                    fontWeight: '600',
-                    cursor: 'pointer',
-                  }}
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    padding: '10px 20px',
-                    background: saving ? '#a78bfa' : '#7c3aed',
-                    color: '#fff',
-                    border: 'none',
-                    borderRadius: '8px',
-                    fontWeight: '600',
-                    cursor: saving ? 'not-allowed' : 'pointer',
-                  }}
-                >
-                  {tipoRegistro === 'inasistencia' ? (
-                    <UserX size={16} />
-                  ) : (
-                    <LogIn size={16} />
-                  )}
-                  {saving ? 'Guardando...' : 'Guardar'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL PARA EDITAR ASISTENCIA / INASISTENCIA */}
-      {editModal.show && (
-        <div
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            width: '100vw',
-            height: '100vh',
-            background: 'rgba(15, 23, 42, 0.55)',
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            zIndex: 9999,
-            backdropFilter: 'blur(4px)',
-            padding: '16px',
-          }}
-        >
-          <div
-            style={{
-              background: '#fff',
-              padding: '28px',
-              borderRadius: '14px',
-              width: '100%',
-              maxWidth: '480px',
-              boxShadow: '0 25px 50px -12px rgba(76, 29, 149, 0.25)',
-              border: '1px solid #ddd6fe',
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: '20px',
-              }}
-            >
-              <h3 style={{ fontSize: '18px', fontWeight: '700', color: '#4c1d95', margin: 0 }}>
-                {editModal.esInasistencia ? 'Editar Inasistencia' : 'Editar Asistencia'}
-              </h3>
-              <button
-                type="button"
-                onClick={() =>
-                  setEditModal((prev) => ({ ...prev, show: false, item: null }))
-                }
-                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }}
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            <form
-              onSubmit={handleGuardarEdicion}
-              style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}
-            >
-              {editModal.esInasistencia ? (
-                <>
-                  <div>
-                    <label
-                      style={{
-                        display: 'block',
-                        fontSize: '12px',
-                        fontWeight: '700',
-                        color: '#5b21b6',
-                        marginBottom: '6px',
-                      }}
-                    >
-                      Causa *
-                    </label>
-                    <select
-                      value={editModal.causaSelect}
-                      onChange={(e) =>
-                        setEditModal((prev) => ({
-                          ...prev,
-                          causaSelect: e.target.value,
-                        }))
-                      }
-                      style={{
-                        width: '100%',
-                        padding: '10px 12px',
-                        borderRadius: '8px',
-                        border: '1px solid #cbd5e1',
-                        fontSize: '14px',
-                        background: '#fff',
-                      }}
-                    >
-                      {CAUSAS_INASISTENCIA.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label
-                      style={{
-                        display: 'block',
-                        fontSize: '12px',
-                        fontWeight: '700',
-                        color: '#5b21b6',
-                        marginBottom: '6px',
-                      }}
-                    >
-                      Descripción
-                    </label>
-                    <input
-                      type="text"
-                      value={editModal.descripcion}
-                      onChange={(e) =>
-                        setEditModal((prev) => ({
-                          ...prev,
-                          descripcion: e.target.value,
-                        }))
-                      }
-                      style={{
-                        width: '100%',
-                        padding: '10px 12px',
-                        borderRadius: '8px',
-                        border: '1px solid #cbd5e1',
-                        fontSize: '14px',
-                      }}
-                    />
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div>
-                    <label
-                      style={{
-                        display: 'block',
-                        fontSize: '12px',
-                        fontWeight: '700',
-                        color: '#5b21b6',
-                        marginBottom: '6px',
-                      }}
-                    >
-                      Jornada
-                    </label>
-                    <select
-                      value={editModal.estadoJornada}
-                      onChange={(e) =>
-                        setEditModal((prev) => ({
-                          ...prev,
-                          estadoJornada: Number(e.target.value),
-                        }))
-                      }
-                      style={{
-                        width: '100%',
-                        padding: '10px 12px',
-                        borderRadius: '8px',
-                        border: '1px solid #cbd5e1',
-                        fontSize: '14px',
-                        background: '#fff',
-                      }}
-                    >
-                      {ESTADOS_JORNADA.map((est) => (
-                        <option key={est.value} value={est.value}>
-                          {est.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label
-                      style={{
-                        display: 'block',
-                        fontSize: '12px',
-                        fontWeight: '700',
-                        color: '#5b21b6',
-                        marginBottom: '6px',
-                      }}
-                    >
-                      Motivo de Retiro / Incidencia
-                    </label>
-                    <select
-                      value={editModal.motivoSelect}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setEditModal((prev) => ({
-                          ...prev,
-                          motivoSelect: val,
-                        }));
-                      }}
-                      style={{
-                        width: '100%',
-                        padding: '10px 12px',
-                        borderRadius: '8px',
-                        border: '1px solid #cbd5e1',
-                        fontSize: '14px',
-                        background: '#fff',
-                      }}
-                    >
-                      {MOTIVOS_ASISTENCIA_SALIDA.map((mot) => (
-                        <option key={mot} value={mot}>
-                          {mot}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label
-                      style={{
-                        display: 'block',
-                        fontSize: '12px',
-                        fontWeight: '700',
-                        color: '#5b21b6',
-                        marginBottom: '6px',
-                      }}
-                    >
-                      Descripción
-                    </label>
-                    <input
-                      type="text"
-                      value={editModal.descripcion}
-                      readOnly
-                      onChange={(e) =>
-                        setEditModal((prev) => ({
-                          ...prev,
-                          descripcion: e.target.value,
-                        }))
-                      }
-                      style={{
-                        width: '100%',
-                        padding: '10px 12px',
-                        borderRadius: '8px',
-                        border: '1px solid #cbd5e1',
-                        fontSize: '14px',
-                      }}
-                    />
-                  </div>
-                </>
-              )}
-
-              <div
-                style={{
-                  display: 'flex',
-                  gap: '12px',
-                  justifyContent: 'flex-end',
-                  marginTop: '8px',
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={() =>
-                    setEditModal((prev) => ({ ...prev, show: false, item: null }))
-                  }
-                  disabled={saving}
-                  style={{
-                    padding: '10px 16px',
-                    background: '#f1f5f9',
-                    color: '#334155',
-                    border: 'none',
-                    borderRadius: '8px',
-                    fontWeight: '600',
-                    cursor: 'pointer',
-                  }}
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    padding: '10px 20px',
-                    background: saving ? '#a78bfa' : '#7c3aed',
-                    color: '#fff',
-                    border: 'none',
-                    borderRadius: '8px',
-                    fontWeight: '600',
-                    cursor: saving ? 'not-allowed' : 'pointer',
-                  }}
-                >
-                  <Save size={16} />
-                  {saving ? 'Guardando...' : 'Guardar Cambios'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
       {/* TABLA DE REGISTROS EN FILAS */}
       {loading && registros.length === 0 ? (
         <div
@@ -1115,13 +634,11 @@ export default function AsistenciasTrabajadoresView() {
             <tbody>
               {registros.map((item, idx) => {
                 const id = getRegistroId(item) || idx;
-                const esInasist =
-                  item._tipoRegistro === 'inasistencia' ||
-                  Boolean(item.causa || item.Causa);
+                const esInasist = esRegistroInasistencia(item);
                 const estadoJornada = Number(
                   item?.estadoJornada ?? item?.EstadoJornada ?? 1
                 );
-                const causaTexto = esInasist ? (item?.causa || item?.Causa || '') : '';
+                const causaTexto = item?.causa ?? item?.Causa ?? '';
                 const descTexto = item?.descripcion ?? item?.Descripcion ?? '';
                 const entradaTexto = esInasist
                   ? ''
@@ -1163,6 +680,7 @@ export default function AsistenciasTrabajadoresView() {
                               ? '#5b21b6'
                               : '#7c3aed',
                           border: '1px solid #ddd6fe',
+                          whiteSpace: 'nowrap',
                         }}
                       >
                         {esInasist
@@ -1177,7 +695,7 @@ export default function AsistenciasTrabajadoresView() {
                       style={{
                         padding: '12px 10px',
                         color: '#4c1d95',
-                        fontWeight: esInasist ? '600' : '400',
+                        fontWeight: causaTexto ? '600' : '400',
                       }}
                     >
                       {causaTexto}
@@ -1299,6 +817,612 @@ export default function AsistenciasTrabajadoresView() {
               })}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {/* MODAL PARA REGISTRAR ASISTENCIA / INASISTENCIA */}
+      {isModalOpen && (
+        <div
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            width: '100vw',
+            height: '100vh',
+            background: 'rgba(15, 23, 42, 0.55)',
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            zIndex: 9999,
+            backdropFilter: 'blur(4px)',
+            padding: '16px',
+          }}
+        >
+          <div
+            style={{
+              background: '#fff',
+              padding: '28px',
+              borderRadius: '14px',
+              width: '100%',
+              maxWidth: '480px',
+              boxShadow: '0 25px 50px -12px rgba(76, 29, 149, 0.25)',
+              border: '1px solid #ddd6fe',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: '20px',
+              }}
+            >
+              <h3 style={{ fontSize: '18px', fontWeight: '700', color: '#4c1d95', margin: 0 }}>
+                Registrar Asistencia o Falta
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(false)}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <form
+              onSubmit={handleRegistrar}
+              style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}
+            >
+              <div>
+                <label
+                  style={{
+                    display: 'block',
+                    fontSize: '12px',
+                    fontWeight: '700',
+                    color: '#5b21b6',
+                    marginBottom: '6px',
+                  }}
+                >
+                  Tipo de Registro *
+                </label>
+                <select
+                  value={tipoRegistro}
+                  onChange={(e) => {
+                    setTipoRegistro(e.target.value);
+                    setCausaInasistencia(CAUSAS_INASISTENCIA[0]);
+                  }}
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    borderRadius: '8px',
+                    border: '1px solid #cbd5e1',
+                    fontSize: '14px',
+                    background: '#faf5ff',
+                    color: '#1e293b',
+                    fontWeight: '600',
+                  }}
+                >
+                  <option value="asistencia">Asistencia</option>
+                  <option value="inasistencia">Inasistencia</option>
+                </select>
+              </div>
+
+              {/* DESPLEGABLE DE TRABAJADORES CON SCROLL Y CONTADOR */}
+              <div ref={dropdownRef} style={{ position: 'relative' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    marginBottom: '6px',
+                  }}
+                >
+                  <label
+                    style={{
+                      fontSize: '12px',
+                      fontWeight: '700',
+                      color: '#5b21b6',
+                    }}
+                  >
+                    Trabajador *
+                  </label>
+                  <span
+                    style={{
+                      fontSize: '11px',
+                      fontWeight: '700',
+                      color: '#5b21b6',
+                      background: '#ede9fe',
+                      padding: '2px 8px',
+                      borderRadius: '999px',
+                    }}
+                  >
+                    {trabajadores.length} registrados
+                  </span>
+                </div>
+
+                {trabajadores.length > 0 ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setDropdownTrabajadorOpen((prev) => !prev)}
+                      style={{
+                        width: '100%',
+                        padding: '10px 12px',
+                        borderRadius: '8px',
+                        border: dropdownTrabajadorOpen
+                          ? '1.5px solid #7c3aed'
+                          : '1px solid #cbd5e1',
+                        fontSize: '14px',
+                        background: '#fff',
+                        color: trabajadorId ? '#1e293b' : '#64748b',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                      }}
+                    >
+                      <span
+                        style={{
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                          fontWeight: trabajadorId ? '600' : '400',
+                        }}
+                      >
+                        {nombreTrabajadorSeleccionado}
+                      </span>
+                      <ChevronDown
+                        size={16}
+                        color="#5b21b6"
+                        style={{
+                          flexShrink: 0,
+                          transform: dropdownTrabajadorOpen ? 'rotate(180deg)' : 'none',
+                          transition: 'transform 0.15s',
+                        }}
+                      />
+                    </button>
+
+                    {dropdownTrabajadorOpen && (
+                      <div
+                        style={{
+                          position: 'absolute',
+                          top: 'calc(100% + 4px)',
+                          left: 0,
+                          right: 0,
+                          zIndex: 50,
+                          background: '#ffffff',
+                          border: '1px solid #c4b5fd',
+                          borderRadius: '10px',
+                          boxShadow: '0 12px 28px rgba(76, 29, 149, 0.18)',
+                          overflow: 'hidden',
+                        }}
+                      >
+                        <div
+                          style={{
+                            padding: '8px',
+                            borderBottom: '1px solid #ede9fe',
+                            background: '#faf5ff',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                          }}
+                        >
+                          <Search size={14} color="#7c3aed" />
+                          <input
+                            type="text"
+                            placeholder="Filtrar nombre..."
+                            value={filtroTrabajador}
+                            onChange={(e) => setFiltroTrabajador(e.target.value)}
+                            autoFocus
+                            style={{
+                              width: '100%',
+                              border: 'none',
+                              outline: 'none',
+                              background: 'transparent',
+                              fontSize: '13px',
+                              color: '#1e293b',
+                            }}
+                          />
+                        </div>
+
+                        <div
+                          style={{
+                            maxHeight: '230px',
+                            overflowY: 'auto',
+                            padding: '4px',
+                          }}
+                        >
+                          {trabajadoresFiltrados.length === 0 ? (
+                            <div
+                              style={{
+                                padding: '12px',
+                                fontSize: '13px',
+                                color: '#64748b',
+                                textAlign: 'center',
+                              }}
+                            >
+                              Sin coincidencias
+                            </div>
+                          ) : (
+                            trabajadoresFiltrados.map((tr, i) => {
+                              const id = String(tr?.id || tr?.Id || i);
+                              const nombre = tr?.nombre || tr?.Nombre || id;
+                              const activo = String(trabajadorId) === id;
+                              return (
+                                <button
+                                  type="button"
+                                  key={id}
+                                  onClick={() => {
+                                    setTrabajadorId(id);
+                                    setDropdownTrabajadorOpen(false);
+                                  }}
+                                  style={{
+                                    width: '100%',
+                                    padding: '8px 10px',
+                                    border: 'none',
+                                    borderRadius: '6px',
+                                    background: activo ? '#ede9fe' : 'transparent',
+                                    color: activo ? '#4c1d95' : '#1e293b',
+                                    fontWeight: activo ? '700' : '500',
+                                    fontSize: '13px',
+                                    textAlign: 'left',
+                                    cursor: 'pointer',
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center',
+                                    gap: '8px',
+                                  }}
+                                >
+                                  <span
+                                    style={{
+                                      overflow: 'hidden',
+                                      textOverflow: 'ellipsis',
+                                      whiteSpace: 'nowrap',
+                                    }}
+                                  >
+                                    {nombre}
+                                  </span>
+                                  {activo && <Check size={14} color="#7c3aed" />}
+                                </button>
+                              );
+                            })
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <input
+                    type="text"
+                    placeholder="ID del trabajador..."
+                    value={trabajadorId}
+                    onChange={(e) => setTrabajadorId(e.target.value)}
+                    required
+                    style={{
+                      width: '100%',
+                      padding: '10px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '14px',
+                    }}
+                  />
+                )}
+              </div>
+
+              {tipoRegistro === 'inasistencia' && (
+                <div>
+                  <label
+                    style={{
+                      display: 'block',
+                      fontSize: '12px',
+                      fontWeight: '700',
+                      color: '#5b21b6',
+                      marginBottom: '6px',
+                    }}
+                  >
+                    Causa de Inasistencia *
+                  </label>
+                  <select
+                    value={causaInasistencia}
+                    onChange={(e) => setCausaInasistencia(e.target.value)}
+                    style={{
+                      width: '100%',
+                      padding: '10px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '14px',
+                      background: '#fff',
+                      color: '#1e293b',
+                    }}
+                  >
+                    {CAUSAS_INASISTENCIA.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              <div
+                style={{
+                  display: 'flex',
+                  gap: '12px',
+                  justifyContent: 'flex-end',
+                  marginTop: '8px',
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  disabled={saving}
+                  style={{
+                    padding: '10px 16px',
+                    background: '#f1f5f9',
+                    color: '#334155',
+                    border: 'none',
+                    borderRadius: '8px',
+                    fontWeight: '600',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '10px 20px',
+                    background: saving ? '#a78bfa' : '#7c3aed',
+                    color: '#fff',
+                    border: 'none',
+                    borderRadius: '8px',
+                    fontWeight: '600',
+                    cursor: saving ? 'not-allowed' : 'pointer',
+                  }}
+                >
+                  {tipoRegistro === 'inasistencia' ? (
+                    <UserX size={16} />
+                  ) : (
+                    <LogIn size={16} />
+                  )}
+                  {saving ? 'Guardando...' : 'Guardar'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL PARA EDITAR ASISTENCIA / INASISTENCIA (SIN EDITAR DESCRIPCIÓN) */}
+      {editModal.show && (
+        <div
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            width: '100vw',
+            height: '100vh',
+            background: 'rgba(15, 23, 42, 0.55)',
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            zIndex: 9999,
+            backdropFilter: 'blur(4px)',
+            padding: '16px',
+          }}
+        >
+          <div
+            style={{
+              background: '#fff',
+              padding: '28px',
+              borderRadius: '14px',
+              width: '100%',
+              maxWidth: '480px',
+              boxShadow: '0 25px 50px -12px rgba(76, 29, 149, 0.25)',
+              border: '1px solid #ddd6fe',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: '20px',
+              }}
+            >
+              <h3 style={{ fontSize: '18px', fontWeight: '700', color: '#4c1d95', margin: 0 }}>
+                {editModal.esInasistencia ? 'Editar Inasistencia' : 'Editar Asistencia'}
+              </h3>
+              <button
+                type="button"
+                onClick={() =>
+                  setEditModal((prev) => ({ ...prev, show: false, item: null }))
+                }
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <form
+              onSubmit={handleGuardarEdicion}
+              style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}
+            >
+              {editModal.esInasistencia ? (
+                <div>
+                  <label
+                    style={{
+                      display: 'block',
+                      fontSize: '12px',
+                      fontWeight: '700',
+                      color: '#5b21b6',
+                      marginBottom: '6px',
+                    }}
+                  >
+                    Causa *
+                  </label>
+                  <select
+                    value={editModal.causaSelect}
+                    onChange={(e) =>
+                      setEditModal((prev) => ({
+                        ...prev,
+                        causaSelect: e.target.value,
+                      }))
+                    }
+                    style={{
+                      width: '100%',
+                      padding: '10px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '14px',
+                      background: '#fff',
+                    }}
+                  >
+                    {CAUSAS_INASISTENCIA.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : (
+                <>
+                  <div>
+                    <label
+                      style={{
+                        display: 'block',
+                        fontSize: '12px',
+                        fontWeight: '700',
+                        color: '#5b21b6',
+                        marginBottom: '6px',
+                      }}
+                    >
+                      Jornada
+                    </label>
+                    <select
+                      value={editModal.estadoJornada}
+                      onChange={(e) => {
+                        const nuevaJornada = Number(e.target.value);
+                        setEditModal((prev) => ({
+                          ...prev,
+                          estadoJornada: nuevaJornada,
+                          motivoSelect:
+                            nuevaJornada === 2
+                              ? prev.motivoSelect || MOTIVOS_ASISTENCIA_SALIDA[0]
+                              : '',
+                        }));
+                      }}
+                      style={{
+                        width: '100%',
+                        padding: '10px 12px',
+                        borderRadius: '8px',
+                        border: '1px solid #cbd5e1',
+                        fontSize: '14px',
+                        background: '#fff',
+                      }}
+                    >
+                      {ESTADOS_JORNADA.map((est) => (
+                        <option key={est.value} value={est.value}>
+                          {est.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {Number(editModal.estadoJornada) === 2 && (
+                    <div>
+                      <label
+                        style={{
+                          display: 'block',
+                          fontSize: '12px',
+                          fontWeight: '700',
+                          color: '#5b21b6',
+                          marginBottom: '6px',
+                        }}
+                      >
+                        Causa de Salida Temprana / Retiro *
+                      </label>
+                      <select
+                        value={editModal.motivoSelect || MOTIVOS_ASISTENCIA_SALIDA[0]}
+                        onChange={(e) =>
+                          setEditModal((prev) => ({
+                            ...prev,
+                            motivoSelect: e.target.value,
+                          }))
+                        }
+                        style={{
+                          width: '100%',
+                          padding: '10px 12px',
+                          borderRadius: '8px',
+                          border: '1px solid #cbd5e1',
+                          fontSize: '14px',
+                          background: '#fff',
+                        }}
+                      >
+                        {MOTIVOS_ASISTENCIA_SALIDA.map((mot) => (
+                          <option key={mot} value={mot}>
+                            {mot}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                </>
+              )}
+
+              <div
+                style={{
+                  display: 'flex',
+                  gap: '12px',
+                  justifyContent: 'flex-end',
+                  marginTop: '8px',
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() =>
+                    setEditModal((prev) => ({ ...prev, show: false, item: null }))
+                  }
+                  disabled={saving}
+                  style={{
+                    padding: '10px 16px',
+                    background: '#f1f5f9',
+                    color: '#334155',
+                    border: 'none',
+                    borderRadius: '8px',
+                    fontWeight: '600',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '10px 20px',
+                    background: saving ? '#a78bfa' : '#7c3aed',
+                    color: '#fff',
+                    border: 'none',
+                    borderRadius: '8px',
+                    fontWeight: '600',
+                    cursor: saving ? 'not-allowed' : 'pointer',
+                  }}
+                >
+                  <Save size={16} />
+                  {saving ? 'Guardando...' : 'Guardar Cambios'}
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
     </div>
