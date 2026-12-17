@@ -225,7 +225,7 @@ export default function RoutesView() {
             <label>Nombre de la Ruta</label>
             <input 
               type="text" 
-              placeholder="Ej. Tula - Tepeji" 
+              placeholder="Ej. El arbolito" 
               value={form.nombre}
               onChange={(e) => setForm({ ...form, nombre: e.target.value })}
               required

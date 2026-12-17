@@ -135,8 +135,8 @@ export default function App() {
 
   const accesosDirectos = {
     'admin-permisos': Boolean(esTI),
-    qr: Boolean(esAdministrador && accesosAdmin.includes('qr')),
-    'asistencias-trabajadores': Boolean(puedeVerAsistenciasTrabajadores),
+    qr: modulosVisibles.some(m => m.clave === 'qr'),
+    'asistencias-trabajadores': modulosVisibles.some(m => m.clave === 'asistencias-trabajadores'),
     'alta-unidad': Boolean(esAdministrador && accesosAdmin.includes('alta-unidad')),
     'alta-ruta': Boolean(esAdministrador && accesosAdmin.includes('alta-ruta')),
     'alta-operador': Boolean(esAdministrador && accesosAdmin.includes('alta-operador')),
@@ -218,16 +218,21 @@ export default function App() {
     'reportes-conductores': {
       nombre: 'Reportes Unidades',
       icono: ShieldAlert
-    }
+    },
+    qr: {
+    nombre: 'Generador QR',
+    icono: QrCode
+  },
+  'asistencias-trabajadores': {
+    nombre: 'Asistencias Trabajadores',
+    icono: ClipboardCheck
+  }
   };
 
   const activeSectionLabel =
     modulosConfig[activeTab]?.nombre ||
-    (activeTab === 'qr'
-      ? 'Generador QR'
-      : activeTab === 'asistencias-trabajadores'
-        ? 'Asistencias Trabajadores'
-        : ADMIN_SUBMENU_LABELS[activeTab] || 'Menú');
+    ADMIN_SUBMENU_LABELS[activeTab] ||
+    'Menú';
 
   if (tieneParametroUnidad) {
     return (
@@ -374,26 +379,6 @@ export default function App() {
                   </button>
                 );
               })}
-
-              {esAdministrador && accesosAdmin.includes('qr') && (
-                <button
-                  className={`nav-item ${activeTab === 'qr' ? 'active' : ''}`}
-                  onClick={() => handleSelectTab('qr')}
-                >
-                  <QrCode size={18} />
-                  <span>Generador QR</span>
-                </button>
-              )}
-
-              {puedeVerAsistenciasTrabajadores && (
-                <button
-                  className={`nav-item ${activeTab === 'asistencias-trabajadores' ? 'active' : ''}`}
-                  onClick={() => handleSelectTab('asistencias-trabajadores')}
-                >
-                  <ClipboardCheck size={18} />
-                  <span>Asistencias Trabajadores</span>
-                </button>
-              )}
             </div>
 
             {esAdministrador && (
@@ -544,15 +529,24 @@ export default function App() {
 
         {/* GENERADOR QR */}
         {activeTab === 'qr' &&
-          esAdministrador &&
-          accesosAdmin.includes('qr') && (
-            <QrGeneratorView />
+          modulosVisibles.some(m => m.clave === 'qr') && (
+            <QrGeneratorView
+              acciones={obtenerAcciones(permisos, 'qr')}
+              esAdmin={esAdministrador}
+              rol={user?.rol || permisos?.usuario?.rol}
+              usuario={user}
+            />
           )}
 
         {/* ASISTENCIAS DE TRABAJADORES */}
         {activeTab === 'asistencias-trabajadores' &&
-          puedeVerAsistenciasTrabajadores && (
-            <AsistenciasTrabajadoresView />
+          modulosVisibles.some(m => m.clave === 'asistencias-trabajadores') && (
+            <AsistenciasTrabajadoresView
+              acciones={obtenerAcciones(permisos, 'asistencias-trabajadores')}
+              esAdmin={esAdministrador}
+              rol={user?.rol || permisos?.usuario?.rol}
+              usuario={user}
+            />
           )}
 
         {/* VISTAS ADMINISTRATIVAS Y CATÁLOGOS */}

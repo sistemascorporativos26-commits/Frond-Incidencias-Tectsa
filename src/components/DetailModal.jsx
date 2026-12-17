@@ -58,6 +58,19 @@ const ESTATUS_CHOQUE_LABELS = {
 
 const getRecordId = (record) => record?.id || record?.Id || record?._id;
 
+const parseFechaHoraLiteral = (valor) => {
+  if (!valor) return null;
+  const limpio = String(valor).trim().replace(/(\.\d+)?(Z|[+-]\d{2}:?\d{2})$/i, '');
+  const fecha = new Date(limpio);
+  return Number.isNaN(fecha.getTime()) ? null : fecha;
+};
+
+const formatFechaHoraDetalle = (valor, fallback = 'N/A') => {
+  if (!valor) return fallback;
+  const fecha = parseFechaHoraLiteral(valor);
+  return fecha ? fecha.toLocaleString() : String(valor);
+};
+
 export default function DetailModal({ record, onClose, operadores = [], unidades = [], rutas = [] }) {
   const [imageUrls, setImageUrls] = useState([]);
   const [loadingImages, setLoadingImages] = useState(false);
@@ -247,7 +260,7 @@ export default function DetailModal({ record, onClose, operadores = [], unidades
         {/* 1. INFORMACIÓN DEL OPERADOR */}
         <div style={{ marginBottom: '16px' }}>
           <h4 style={{ color: '#5b21b6', fontSize: '12px', textTransform: 'uppercase', marginBottom: '8px', fontWeight: '700', letterSpacing: '0.5px' }}>
-            1. Información del Operador
+1. Información del Operador
           </h4>
           <div style={{ background: '#f8fafc', padding: '14px', borderRadius: '10px', border: '1px solid #e2e8f0', fontSize: '13px', display: 'grid', gap: '8px' }}>
             <div><strong>Nombre:</strong> {nombreOperador}</div>
@@ -262,7 +275,7 @@ export default function DetailModal({ record, onClose, operadores = [], unidades
         {/* 2. INFORMACIÓN DE LA UNIDAD */}
         <div style={{ marginBottom: '16px' }}>
           <h4 style={{ color: '#5b21b6', fontSize: '12px', textTransform: 'uppercase', marginBottom: '8px', fontWeight: '700', letterSpacing: '0.5px' }}>
-            2. Información de la Unidad
+2. Información de la Unidad
           </h4>
           <div style={{ background: '#f8fafc', padding: '14px', borderRadius: '10px', border: '1px solid #e2e8f0', fontSize: '13px', display: 'grid', gap: '8px' }}>
             <div><strong>Unidad:</strong> {nombreUnidad}</div>
@@ -279,7 +292,7 @@ export default function DetailModal({ record, onClose, operadores = [], unidades
         {(inspeccion || niveles || llantas) && (
           <div style={{ marginBottom: '16px' }}>
             <h4 style={{ color: '#5b21b6', fontSize: '12px', textTransform: 'uppercase', marginBottom: '8px', fontWeight: '700', letterSpacing: '0.5px' }}>
-              3. Inspección de la Unidad
+3. Inspección de la Unidad
             </h4>
             <div style={{ background: '#f8fafc', padding: '14px', borderRadius: '10px', border: '1px solid #e2e8f0', fontSize: '13px', display: 'grid', gap: '12px' }}>
               {inspeccion && (
@@ -335,7 +348,7 @@ export default function DetailModal({ record, onClose, operadores = [], unidades
         {/* 4. DATOS DEL EVENTO */}
         <div style={{ marginBottom: '20px' }}>
           <h4 style={{ color: '#5b21b6', fontSize: '12px', textTransform: 'uppercase', marginBottom: '8px', fontWeight: '700', letterSpacing: '0.5px' }}>
-            4. Datos del Evento
+4. Datos del Evento
           </h4>
           <div style={{ background: '#ffffff', padding: '16px', borderRadius: '10px', border: '1px solid #e2e8f0', fontSize: '13px' }}>
 
@@ -347,11 +360,11 @@ export default function DetailModal({ record, onClose, operadores = [], unidades
               <div style={{ display: 'grid', gap: '6px' }}>
                 <div><strong>Incidencia:</strong> {incidenciaLabel}</div>
                 <div><strong>Vueltas Perdidas:</strong> {evento.vueltasPerdidas ?? 0}</div>
-                <div><strong>Hora de Entrada:</strong> {evento.horaEntrada ? new Date(evento.horaEntrada).toLocaleString() : 'N/A'}</div>
+                <div><strong>Hora de Entrada:</strong> {formatFechaHoraDetalle(evento.horaEntrada)}</div>
                 <div>
                   <strong>Hora de Salida:</strong>{' '}
                   <span style={{ color: evento.horaSalida ? '#5b21b6' : '#7c3aed', fontWeight: '600' }}>
-                    {evento.horaSalida ? new Date(evento.horaSalida).toLocaleString() : 'En curso (Sin cerrar)'}
+                    {evento.horaSalida ? formatFechaHoraDetalle(evento.horaSalida) : 'En curso (Sin cerrar)'}
                   </span>
                 </div>
                 <div><strong>Descripción:</strong> {evento.descripcion || 'Sin descripción'}</div>
@@ -397,11 +410,11 @@ export default function DetailModal({ record, onClose, operadores = [], unidades
                 <div><strong>Responsable:</strong> {evento.responsable || 'N/A'}</div>
                 <div><strong>Estatus:</strong> {ESTATUS_MANTENIMIENTO_LABELS[Number(evento.estatus)] || evento.estatus || 'N/A'}</div>
                 <div><strong>Vueltas Perdidas:</strong> {evento.vueltasPerdidas ?? 0}</div>
-                <div><strong>Hora de Inicio:</strong> {evento.horaEntrada ? new Date(evento.horaEntrada).toLocaleString() : 'N/A'}</div>
+                <div><strong>Hora de Inicio:</strong> {formatFechaHoraDetalle(evento.horaEntrada)}</div>
                 <div>
                   <strong>Hora de Fin:</strong>{' '}
                   <span style={{ color: evento.horaSalida ? '#5b21b6' : '#7c3aed', fontWeight: '600' }}>
-                    {evento.horaSalida ? new Date(evento.horaSalida).toLocaleString() : 'En curso'}
+                    {evento.horaSalida ? formatFechaHoraDetalle(evento.horaSalida) : 'En curso'}
                   </span>
                 </div>
                 <div><strong>Detalles:</strong> {evento.descripcion || 'Sin descripción'}</div>

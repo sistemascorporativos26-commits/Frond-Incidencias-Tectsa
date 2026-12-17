@@ -70,16 +70,25 @@ const normalizeLocalDateTime = (val) => {
   return base && (base.length === 16 ? `${base}:00` : base) || null;
 };
 
+const parseHoraLiteral = (valor) => {
+  if (!valor) return null;
+  // Quita la 'Z' o el offset (+/-HH:mm) para que la hora en el string no se desplace por zona horaria
+  const limpio = String(valor).trim().replace(/(Z|[+-]\d{2}:?\d{2})$/i, '');
+  const fecha = new Date(limpio);
+  return Number.isNaN(fecha.getTime()) ? null : fecha;
+};
+
 const formatHora = (valor) => {
-  const fecha = valor ? new Date(valor) : null;
-  const invalida = !valor || !fecha || Number.isNaN(fecha.getTime());
-  return invalida ? (valor ? String(valor) : '--:--') : fecha.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const fecha = parseHoraLiteral(valor);
+  if (!fecha) return valor ? String(valor) : '--:--';
+  return fecha.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 };
 
 const formatFechaHora = (valor) => {
-  const fecha = valor ? new Date(valor) : null;
-  const invalida = !valor || !fecha || Number.isNaN(fecha.getTime());
-  return !valor ? 'Sin registro' : (invalida ? String(valor) : fecha.toLocaleString());
+  if (!valor) return 'Sin registro';
+  const fecha = parseHoraLiteral(valor);
+  if (!fecha) return String(valor);
+  return fecha.toLocaleString();
 };
 
 const getRecordId = (record) => record?.id || record?.Id || record?._id;
