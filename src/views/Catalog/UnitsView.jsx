@@ -2,6 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { Truck, Plus, Edit2, Trash2, CheckCircle2, XCircle, RefreshCw, X, Check, AlertTriangle, Route } from 'lucide-react';
 import { apiService } from '../../services/apiService';
 
+const formatFechaCorta = (valor) => {
+  if (!valor) return 'N/A';
+  const match = String(valor).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return match ? `${match[3]}/${match[2]}/${match[1]}` : String(valor);
+};
+
 export default function UnitsView() {
   const [units, setUnits] = useState([]);
   const [routes, setRoutes] = useState([]);
@@ -83,13 +89,12 @@ export default function UnitsView() {
   // Abrir modal para EDITAR (Conserva el estatus original 'activa')
   const handleStartEdit = (u) => {
     if (u.activa === false) return;
-    
+
     setEditingId(u.id);
-    
-    let fechaFormateada = '';
-    if (u.vencimientoPolizaSeguro) {
-      fechaFormateada = new Date(u.vencimientoPolizaSeguro).toISOString().split('T')[0];
-    }
+
+    const fechaFormateada = u.vencimientoPolizaSeguro
+      ? String(u.vencimientoPolizaSeguro).trim().slice(0, 10)
+      : '';
 
     setForm({
       nombreUnidad: u.nombreUnidad || '',
@@ -121,7 +126,7 @@ export default function UnitsView() {
         cuentaConVerificacion: form.cuentaConVerificacion,
         cuentaConTarjetaCirculacion: form.cuentaConTarjetaCirculacion,
         cuentaConPolizaSeguro: form.cuentaConPolizaSeguro,
-        vencimientoPolizaSeguro: form.cuentaConPolizaSeguro && form.vencimientoPolizaSeguro 
+        vencimientoPolizaSeguro: form.cuentaConPolizaSeguro && form.vencimientoPolizaSeguro
           ? new Date(form.vencimientoPolizaSeguro).toISOString()
           : null,
         activa: form.activa
@@ -134,7 +139,7 @@ export default function UnitsView() {
         await apiService.crearUnidad(payload);
         showToast("Unidad registrada con éxito", "success");
       }
-      
+
       handleCloseModal();
       fetchInitialData();
     } catch (err) {
@@ -168,7 +173,7 @@ export default function UnitsView() {
 
   return (
     <div className="panel-card" style={{ position: 'relative' }}>
-      
+
       {/* TOAST FLOTANTE DE NOTIFICACIÓN */}
       {toast.show && (
         <div style={{
@@ -197,7 +202,7 @@ export default function UnitsView() {
             <RefreshCw size={14} className={loading ? 'spin' : ''} /> Actualizar
           </button>
 
-          <button 
+          <button
             onClick={handleOpenCreateModal}
             style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 18px', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: '600', cursor: 'pointer', boxShadow: '0 4px 12px rgba(79, 70, 229, 0.2)' }}
           >
@@ -219,7 +224,7 @@ export default function UnitsView() {
           background: 'rgba(0,0,0,0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 9999, backdropFilter: 'blur(4px)', padding: '16px'
         }}>
           <div style={{ background: '#fff', padding: '28px', borderRadius: '14px', width: '100%', maxWidth: '600px', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)', position: 'relative', maxHeight: '90vh', overflowY: 'auto' }}>
-            
+
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
               <h3 style={{ fontSize: '18px', fontWeight: '700', color: '#1e293b', margin: 0 }}>
                 {editingId ? `✏️ Editar Unidad` : 'Registrar Nueva Unidad'}
@@ -231,14 +236,14 @@ export default function UnitsView() {
 
             <form onSubmit={handleSubmit}>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px', marginBottom: '16px' }}>
-                
+
                 <div className="form-group" style={{ margin: 0 }}>
                   <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', marginBottom: '6px', color: '#334155' }}>Nombre / Económico de Unidad *</label>
-                  <input 
-                    type="text" 
-                    placeholder="Ej. A2" 
+                  <input
+                    type="text"
+                    placeholder="Ej. A2"
                     value={form.nombreUnidad}
-                    onChange={(e) => setForm({...form, nombreUnidad: e.target.value})}
+                    onChange={(e) => setForm({ ...form, nombreUnidad: e.target.value })}
                     required
                     style={{ width: '100%', padding: '9px 12px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '14px' }}
                   />
@@ -248,7 +253,7 @@ export default function UnitsView() {
                   <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', marginBottom: '6px', color: '#334155' }}>Ruta Asignada *</label>
                   <select
                     value={form.rutaId}
-                    onChange={(e) => setForm({...form, rutaId: e.target.value})}
+                    onChange={(e) => setForm({ ...form, rutaId: e.target.value })}
                     required
                     style={{ width: '100%', padding: '9px 12px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '14px', background: '#fff', color: '#1e293b' }}
                   >
@@ -263,10 +268,10 @@ export default function UnitsView() {
 
                 <div className="form-group" style={{ margin: 0, gridColumn: '1 / -1' }}>
                   <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', marginBottom: '6px', color: '#334155' }}>Vencimiento Póliza de Seguro</label>
-                  <input 
-                    type="date" 
+                  <input
+                    type="date"
                     value={form.vencimientoPolizaSeguro}
-                    onChange={(e) => setForm({...form, vencimientoPolizaSeguro: e.target.value})}
+                    onChange={(e) => setForm({ ...form, vencimientoPolizaSeguro: e.target.value })}
                     disabled={!form.cuentaConPolizaSeguro}
                     required={form.cuentaConPolizaSeguro}
                     style={{
@@ -281,28 +286,28 @@ export default function UnitsView() {
               {/* Checkboxes Documentales */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '24px', background: '#f8fafc', padding: '16px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
                 <label style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '13px', fontWeight: '500', cursor: 'pointer' }}>
-                  <input 
-                    type="checkbox" 
+                  <input
+                    type="checkbox"
                     checked={form.cuentaConVerificacion}
-                    onChange={(e) => setForm({...form, cuentaConVerificacion: e.target.checked})}
+                    onChange={(e) => setForm({ ...form, cuentaConVerificacion: e.target.checked })}
                     style={{ width: '16px', height: '16px' }}
                   />
                   Cuenta con Verificación Vehicular
                 </label>
 
                 <label style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '13px', fontWeight: '500', cursor: 'pointer' }}>
-                  <input 
-                    type="checkbox" 
+                  <input
+                    type="checkbox"
                     checked={form.cuentaConTarjetaCirculacion}
-                    onChange={(e) => setForm({...form, cuentaConTarjetaCirculacion: e.target.checked})}
+                    onChange={(e) => setForm({ ...form, cuentaConTarjetaCirculacion: e.target.checked })}
                     style={{ width: '16px', height: '16px' }}
                   />
                   Cuenta con Tarjeta de Circulación
                 </label>
 
                 <label style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '13px', fontWeight: '500', cursor: 'pointer' }}>
-                  <input 
-                    type="checkbox" 
+                  <input
+                    type="checkbox"
                     checked={form.cuentaConPolizaSeguro}
                     onChange={handlePolizaChange}
                     style={{ width: '16px', height: '16px' }}
@@ -312,19 +317,19 @@ export default function UnitsView() {
               </div>
 
               <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
-                <button 
-                  type="button" 
+                <button
+                  type="button"
                   onClick={handleCloseModal}
                   style={{ padding: '10px 18px', background: '#f1f5f9', color: '#334155', border: 'none', borderRadius: '8px', fontWeight: '600', cursor: 'pointer' }}
                 >
                   Cancelar
                 </button>
-                <button 
-                  type="submit" 
+                <button
+                  type="submit"
                   disabled={saving}
                   style={{ padding: '10px 20px', background: editingId ? '#2563eb' : 'var(--primary)', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: '600', cursor: saving ? 'wait' : 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
                 >
-                  {editingId ? <Check size={16} /> : <Plus size={16} />} 
+                  {editingId ? <Check size={16} /> : <Plus size={16} />}
                   {saving ? 'Guardando...' : editingId ? 'Guardar Cambios' : 'Registrar Unidad'}
                 </button>
               </div>
@@ -349,13 +354,13 @@ export default function UnitsView() {
               ¿Estás seguro de que deseas desactivar la unidad <strong>"{deleteModal.nombre}"</strong>?
             </p>
             <div style={{ display: 'flex', gap: '12px' }}>
-              <button 
+              <button
                 onClick={() => setDeleteModal({ show: false, id: null, nombre: '' })}
                 style={{ flex: 1, padding: '10px', background: '#f1f5f9', color: '#334155', border: 'none', borderRadius: '8px', fontWeight: '600', cursor: 'pointer' }}
               >
                 Cancelar
               </button>
-              <button 
+              <button
                 onClick={handleDeleteExecute}
                 style={{ flex: 1, padding: '10px', background: '#dc2626', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: '600', cursor: 'pointer' }}
               >
@@ -435,22 +440,24 @@ export default function UnitsView() {
                               <td style={{ padding: '12px 10px' }}>{u.cuentaConTarjetaCirculacion ? <CheckCircle2 size={18} color="#16a34a" /> : <XCircle size={18} color="#cbd5e1" />}</td>
                               <td style={{ padding: '12px 10px' }}>{u.cuentaConPolizaSeguro ? <CheckCircle2 size={18} color="#16a34a" /> : <XCircle size={18} color="#cbd5e1" />}</td>
                               <td style={{ padding: '12px 10px', fontSize: '13px', color: '#64748b' }}>
-                                {u.cuentaConPolizaSeguro && u.vencimientoPolizaSeguro ? new Date(u.vencimientoPolizaSeguro).toLocaleDateString() : 'N/A'}
+                                {u.cuentaConPolizaSeguro && u.vencimientoPolizaSeguro
+                                  ? formatFechaCorta(u.vencimientoPolizaSeguro)
+                                  : 'N/A'}
                               </td>
                               <td style={{ padding: '12px 10px', textAlign: 'right' }}>
-                                <button 
-                                  onClick={() => handleStartEdit(u)} 
+                                <button
+                                  onClick={() => handleStartEdit(u)}
                                   disabled={isInactiva}
-                                  style={{ background: 'none', border: 'none', cursor: isInactiva ? 'not-allowed' : 'pointer', marginRight: '12px', opacity: isInactiva ? 0.3 : 1 }} 
+                                  style={{ background: 'none', border: 'none', cursor: isInactiva ? 'not-allowed' : 'pointer', marginRight: '12px', opacity: isInactiva ? 0.3 : 1 }}
                                   title={isInactiva ? "No se puede editar una unidad inactiva" : "Editar Unidad"}
                                 >
                                   <Edit2 size={16} color={isInactiva ? "#94a3b8" : "#4f46e5"} />
                                 </button>
 
-                                <button 
-                                  onClick={() => setDeleteModal({ show: true, id: u.id, nombre: u.nombreUnidad })} 
+                                <button
+                                  onClick={() => setDeleteModal({ show: true, id: u.id, nombre: u.nombreUnidad })}
                                   disabled={isInactiva}
-                                  style={{ background: 'none', border: 'none', cursor: isInactiva ? 'not-allowed' : 'pointer', opacity: isInactiva ? 0.3 : 1 }} 
+                                  style={{ background: 'none', border: 'none', cursor: isInactiva ? 'not-allowed' : 'pointer', opacity: isInactiva ? 0.3 : 1 }}
                                   title={isInactiva ? "La unidad ya se encuentra inactiva" : "Desactivar Unidad"}
                                 >
                                   <Trash2 size={16} color={isInactiva ? "#94a3b8" : "#dc2626"} />

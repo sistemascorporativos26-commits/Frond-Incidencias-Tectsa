@@ -2,11 +2,17 @@ import React, { useState, useEffect } from 'react';
 import { UserPlus, Plus, Edit2, Trash2, CheckCircle2, XCircle, RefreshCw, X, Check, AlertTriangle, Route } from 'lucide-react';
 import { apiService } from '../../services/apiService';
 
+const formatFechaCorta = (valor) => {
+  if (!valor) return 'N/A';
+  const match = String(valor).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return match ? `${match[3]}/${match[2]}/${match[1]}` : String(valor);
+};
+
 export default function OperatorsView() {
   const [operators, setOperators] = useState([]);
   const [availableUnits, setAvailableUnits] = useState([]);
   const [routes, setRoutes] = useState([]);
-  
+
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -104,10 +110,9 @@ export default function OperatorsView() {
     if (op.activo === false) return;
     setEditingId(op.id);
 
-    let fechaFormateada = '';
-    if (op.vencimientoLicencia) {
-      fechaFormateada = new Date(op.vencimientoLicencia).toISOString().split('T')[0];
-    }
+    const fechaFormateada = op.vencimientoLicencia
+      ? String(op.vencimientoLicencia).trim().slice(0, 10)
+      : '';
 
     setForm({
       nombre: op.nombre || '',
@@ -147,7 +152,7 @@ export default function OperatorsView() {
         tipoOperador: form.tipoOperador,
         unidadesIds: form.unidadesIds,
         cuentaConLicencia: form.cuentaConLicencia,
-        vencimientoLicencia: form.cuentaConLicencia && form.vencimientoLicencia 
+        vencimientoLicencia: form.cuentaConLicencia && form.vencimientoLicencia
           ? new Date(form.vencimientoLicencia).toISOString()
           : null,
         cuentaConTarjeton: form.cuentaConTarjeton,
@@ -194,8 +199,8 @@ export default function OperatorsView() {
     return names.join(', ');
   };
 
-  const filteredUnitsModal = modalRouteId 
-    ? availableUnits.filter(u => String(u.rutaId) === String(modalRouteId)) 
+  const filteredUnitsModal = modalRouteId
+    ? availableUnits.filter(u => String(u.rutaId) === String(modalRouteId))
     : [];
 
   const operadoresPorRuta = routes.reduce((acc, ruta) => {
@@ -232,7 +237,7 @@ export default function OperatorsView() {
 
   return (
     <div className="panel-card" style={{ position: 'relative' }}>
-      
+
       {/* TOAST FLOTANTE */}
       {toast.show && (
         <div style={{
@@ -261,7 +266,7 @@ export default function OperatorsView() {
             <RefreshCw size={14} className={loading ? 'spin' : ''} /> Actualizar
           </button>
 
-          <button 
+          <button
             onClick={handleOpenCreateModal}
             style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 18px', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: '600', cursor: 'pointer', boxShadow: '0 4px 12px rgba(79, 70, 229, 0.2)' }}
           >
@@ -283,7 +288,7 @@ export default function OperatorsView() {
           background: 'rgba(0,0,0,0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 9999, backdropFilter: 'blur(4px)', padding: '16px'
         }}>
           <div style={{ background: '#fff', padding: '28px', borderRadius: '14px', width: '100%', maxWidth: '650px', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)', position: 'relative', maxHeight: '90vh', overflowY: 'auto' }}>
-            
+
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
               <h3 style={{ fontSize: '18px', fontWeight: '700', color: '#1e293b', margin: 0 }}>
                 {editingId ? `✏️ Editar Personal` : '👤 Registrar Nuevo Personal'}
@@ -295,14 +300,14 @@ export default function OperatorsView() {
 
             <form onSubmit={handleSubmit}>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px', marginBottom: '16px' }}>
-                
+
                 <div className="form-group" style={{ margin: 0 }}>
                   <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', marginBottom: '6px', color: '#334155' }}>Nombre Completo *</label>
-                  <input 
-                    type="text" 
-                    placeholder="Ej. Juan Pérez" 
+                  <input
+                    type="text"
+                    placeholder="Ej. Juan Pérez"
                     value={form.nombre}
-                    onChange={(e) => setForm({...form, nombre: e.target.value})}
+                    onChange={(e) => setForm({ ...form, nombre: e.target.value })}
                     required
                     style={{ width: '100%', padding: '9px 12px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '14px' }}
                   />
@@ -310,9 +315,9 @@ export default function OperatorsView() {
 
                 <div className="form-group" style={{ margin: 0 }}>
                   <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', marginBottom: '6px', color: '#334155' }}>Tipo de Personal *</label>
-                  <select 
+                  <select
                     value={form.tipoOperador}
-                    onChange={(e) => setForm({...form, tipoOperador: e.target.value, unidadesIds: []})}
+                    onChange={(e) => setForm({ ...form, tipoOperador: e.target.value, unidadesIds: [] })}
                     style={{ width: '100%', padding: '9px 12px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '14px', background: '#fff', color: '#1e293b' }}
                   >
                     <option value="Operador">Operador (Una unidad)</option>
@@ -322,10 +327,10 @@ export default function OperatorsView() {
 
                 <div className="form-group" style={{ margin: 0, gridColumn: '1 / -1' }}>
                   <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', marginBottom: '6px', color: '#334155' }}>Vencimiento de Licencia</label>
-                  <input 
-                    type="date" 
+                  <input
+                    type="date"
                     value={form.vencimientoLicencia}
-                    onChange={(e) => setForm({...form, vencimientoLicencia: e.target.value})}
+                    onChange={(e) => setForm({ ...form, vencimientoLicencia: e.target.value })}
                     disabled={!form.cuentaConLicencia}
                     required={form.cuentaConLicencia}
                     style={{
@@ -397,8 +402,8 @@ export default function OperatorsView() {
               {/* Checkboxes Documentales */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '24px', background: '#f8fafc', padding: '16px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
                 <label style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '13px', fontWeight: '500', cursor: 'pointer' }}>
-                  <input 
-                    type="checkbox" 
+                  <input
+                    type="checkbox"
                     checked={form.cuentaConLicencia}
                     onChange={handleLicenciaChange}
                     style={{ width: '16px', height: '16px' }}
@@ -407,10 +412,10 @@ export default function OperatorsView() {
                 </label>
 
                 <label style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '13px', fontWeight: '500', cursor: 'pointer' }}>
-                  <input 
-                    type="checkbox" 
+                  <input
+                    type="checkbox"
                     checked={form.cuentaConTarjeton}
-                    onChange={(e) => setForm({...form, cuentaConTarjeton: e.target.checked})}
+                    onChange={(e) => setForm({ ...form, cuentaConTarjeton: e.target.checked })}
                     style={{ width: '16px', height: '16px' }}
                   />
                   Cuenta con Tarjetón
@@ -418,19 +423,19 @@ export default function OperatorsView() {
               </div>
 
               <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
-                <button 
-                  type="button" 
+                <button
+                  type="button"
                   onClick={handleCloseModal}
                   style={{ padding: '10px 18px', background: '#f1f5f9', color: '#334155', border: 'none', borderRadius: '8px', fontWeight: '600', cursor: 'pointer' }}
                 >
                   Cancelar
                 </button>
-                <button 
-                  type="submit" 
+                <button
+                  type="submit"
                   disabled={saving}
                   style={{ padding: '10px 20px', background: editingId ? '#2563eb' : 'var(--primary)', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: '600', cursor: saving ? 'wait' : 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
                 >
-                  {editingId ? <Check size={16} /> : <UserPlus size={16} />} 
+                  {editingId ? <Check size={16} /> : <UserPlus size={16} />}
                   {saving ? 'Guardando...' : editingId ? 'Guardar Cambios' : 'Registrar Personal'}
                 </button>
               </div>
@@ -455,13 +460,13 @@ export default function OperatorsView() {
               ¿Estás seguro de que deseas desactivar a <strong>"{deleteModal.nombre}"</strong>?
             </p>
             <div style={{ display: 'flex', gap: '12px' }}>
-              <button 
+              <button
                 onClick={() => setDeleteModal({ show: false, id: null, nombre: '' })}
                 style={{ flex: 1, padding: '10px', background: '#f1f5f9', color: '#334155', border: 'none', borderRadius: '8px', fontWeight: '600', cursor: 'pointer' }}
               >
                 Cancelar
               </button>
-              <button 
+              <button
                 onClick={handleDeleteExecute}
                 style={{ flex: 1, padding: '10px', background: '#dc2626', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: '600', cursor: 'pointer' }}
               >
@@ -482,7 +487,7 @@ export default function OperatorsView() {
 
             return (
               <div key={rKey} style={{ background: '#ffffff', border: '1px solid var(--border)', borderRadius: '12px', padding: '20px', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-                
+
                 {/* ENCABEZADO DE DIVISIÓN DE RUTA */}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', paddingBottom: '12px', borderBottom: '2px solid #e0e7ff' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -530,7 +535,7 @@ export default function OperatorsView() {
                                 {op.nombre}
                               </td>
                               <td style={{ padding: '12px 10px' }}>
-                                <span style={{ 
+                                <span style={{
                                   padding: '3px 8px', borderRadius: '4px', fontSize: '12px', fontWeight: '600',
                                   backgroundColor: op.tipoOperador === 'Posturero' ? '#f3e8ff' : '#e0e7ff',
                                   color: op.tipoOperador === 'Posturero' ? '#7e22ce' : '#3730a3'
@@ -549,29 +554,29 @@ export default function OperatorsView() {
                                 )}
                               </td>
                               <td style={{ padding: '12px 10px' }}>{op.cuentaConLicencia ? <CheckCircle2 size={18} color="#16a34a" /> : <XCircle size={18} color="#cbd5e1" />}</td>
-                              
-                              {/* NUEVA COLUMNA DE FECHA DE VENCIMIENTO DE LICENCIA */}
+
+                              {/* VENCIMIENTO DE LICENCIA SIN DESFASE UTC */}
                               <td style={{ padding: '12px 10px', fontSize: '13px', color: '#64748b' }}>
-                                {op.cuentaConLicencia && op.vencimientoLicencia 
-                                  ? new Date(op.vencimientoLicencia).toLocaleDateString() 
+                                {op.cuentaConLicencia && op.vencimientoLicencia
+                                  ? formatFechaCorta(op.vencimientoLicencia)
                                   : 'N/A'}
                               </td>
 
                               <td style={{ padding: '12px 10px' }}>{op.cuentaConTarjeton ? <CheckCircle2 size={18} color="#16a34a" /> : <XCircle size={18} color="#cbd5e1" />}</td>
                               <td style={{ padding: '12px 10px', textAlign: 'right' }}>
-                                <button 
-                                  onClick={() => handleStartEdit(op)} 
+                                <button
+                                  onClick={() => handleStartEdit(op)}
                                   disabled={isInactivo}
-                                  style={{ background: 'none', border: 'none', cursor: isInactivo ? 'not-allowed' : 'pointer', marginRight: '12px', opacity: isInactivo ? 0.3 : 1 }} 
+                                  style={{ background: 'none', border: 'none', cursor: isInactivo ? 'not-allowed' : 'pointer', marginRight: '12px', opacity: isInactivo ? 0.3 : 1 }}
                                   title={isInactivo ? "No se puede editar personal inactivo" : "Editar Operador"}
                                 >
                                   <Edit2 size={16} color={isInactivo ? "#94a3b8" : "#4f46e5"} />
                                 </button>
 
-                                <button 
-                                  onClick={() => setDeleteModal({ show: true, id: op.id, nombre: op.nombre })} 
+                                <button
+                                  onClick={() => setDeleteModal({ show: true, id: op.id, nombre: op.nombre })}
                                   disabled={isInactivo}
-                                  style={{ background: 'none', border: 'none', cursor: isInactivo ? 'not-allowed' : 'pointer', opacity: isInactivo ? 0.3 : 1 }} 
+                                  style={{ background: 'none', border: 'none', cursor: isInactivo ? 'not-allowed' : 'pointer', opacity: isInactivo ? 0.3 : 1 }}
                                   title={isInactivo ? "El personal ya se encuentra inactivo" : "Desactivar Operador"}
                                 >
                                   <Trash2 size={16} color={isInactivo ? "#94a3b8" : "#dc2626"} />
