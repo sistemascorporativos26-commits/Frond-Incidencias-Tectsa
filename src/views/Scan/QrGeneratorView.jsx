@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { QrCode, Search, RefreshCw, Bus, User, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { QrCode, Search, RefreshCw, Bus, User, CheckCircle2, AlertTriangle, Printer } from 'lucide-react';
 import { apiService } from '../../services/apiService';
 
 const TIPO_TRABAJADOR_MAP = {
@@ -24,6 +24,8 @@ export default function QrGeneratorView() {
   const [loadingTrabajadores, setLoadingTrabajadores] = useState(false);
 
   const [toast, setToast] = useState({ show: false, message: '', type: 'success' });
+
+  const qrGridRef = useRef(null);
 
   const showToast = (message, type = 'success') => {
     setToast({ show: true, message, type });
@@ -101,9 +103,99 @@ export default function QrGeneratorView() {
     ? unidades.filter((un) =>
         getNombreUnidad(un).toLowerCase().includes(busquedaUnidad.toLowerCase())
       )
-    : trabajadores.filter((tr) => 
+    : trabajadores.filter((tr) =>
         getNombreTrabajador(tr).toLowerCase().includes(busquedaTrabajador.toLowerCase())
       );
+
+  const handleImprimir = () => {
+    if (!qrGridRef.current || elementosFiltrados.length === 0) {
+      showToast('No hay códigos QR visibles para imprimir.', 'error');
+      return;
+    }
+
+    const titulo = esUnidades ? 'Códigos QR - Unidades' : 'Códigos QR - Trabajadores';
+    const subtituloFiltro = busquedaActual.trim()
+      ? `Filtro aplicado: "${busquedaActual.trim()}" (${elementosFiltrados.length})`
+      : `Total mostrados: ${elementosFiltrados.length}`;
+
+    const contenidoHtml = qrGridRef.current.innerHTML;
+    const ventana = window.open('', '_blank', 'width=1000,height=700');
+
+    if (!ventana) {
+      showToast('Permite las ventanas emergentes para poder imprimir.', 'error');
+      return;
+    }
+
+    ventana.document.write(`
+      <!DOCTYPE html>
+      <html lang="es">
+        <head>
+          <meta charset="UTF-8" />
+          <title>${titulo}</title>
+          <style>
+            @page {
+              size: letter portrait;
+              margin: 12mm;
+            }
+            * {
+              box-sizing: border-box;
+            }
+            body {
+              font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+              margin: 0;
+              color: #1e293b;
+              background: #fff;
+            }
+            .print-header {
+              text-align: center;
+              margin-bottom: 16px;
+              padding-bottom: 10px;
+              border-bottom: 2px solid #ddd6fe;
+            }
+            .print-header h1 {
+              margin: 0 0 4px 0;
+              font-size: 18px;
+              color: #4c1d95;
+            }
+            .print-header p {
+              margin: 0;
+              font-size: 12px;
+              color: #64748b;
+            }
+            .print-grid {
+              display: grid;
+              grid-template-columns: repeat(3, 1fr);
+              gap: 14px;
+            }
+            .print-grid > div {
+              break-inside: avoid;
+              page-break-inside: avoid;
+              box-shadow: none !important;
+              border: 1px solid #cbd5e1 !important;
+              padding: 14px !important;
+              border-radius: 10px !important;
+            }
+          </style>
+        </head>
+        <body>
+          <div class="print-header">
+            <h1>${titulo}</h1>
+            <p>${subtituloFiltro}</p>
+          </div>
+          <div class="print-grid">
+            ${contenidoHtml}
+          </div>
+        </body>
+      </html>
+    `);
+
+    ventana.document.close();
+    ventana.focus();
+    setTimeout(() => {
+      ventana.print();
+      ventana.close();
+    }, 250);
+  };
 
   return (
     <div className="panel-card" style={{ position: 'relative' }}>
@@ -205,6 +297,28 @@ export default function QrGeneratorView() {
             <RefreshCw size={15} />
             {loadingActual ? 'Cargando...' : 'Actualizar'}
           </button>
+
+          <button
+            type="button"
+            onClick={handleImprimir}
+            disabled={elementosFiltrados.length === 0}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '10px 14px',
+              background: elementosFiltrados.length === 0 ? '#ede9fe' : '#5b21b6',
+              color: elementosFiltrados.length === 0 ? '#a78bfa' : '#ffffff',
+              border: '1px solid #5b21b6',
+              borderRadius: '8px',
+              fontWeight: '600',
+              cursor: elementosFiltrados.length === 0 ? 'not-allowed' : 'pointer',
+              fontSize: '13px'
+            }}
+          >
+            <Printer size={15} />
+            Imprimir ({elementosFiltrados.length})
+          </button>
         </div>
       </div>
 
@@ -252,7 +366,10 @@ export default function QrGeneratorView() {
           No se encontró ningún resultado para "{busquedaActual}".
         </div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '20px' }}>
+        <div
+          ref={qrGridRef}
+          style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '20px' }}
+        >
           {elementosFiltrados.map((item, idx) => {
             if (esUnidades) {
               const unidadId = getUnidadId(item, idx);
@@ -366,8 +483,6 @@ export default function QrGeneratorView() {
                     fgColor="#4c1d95"
                   />
                 </div>
-
-          
               </div>
             );
           })}

@@ -28,6 +28,7 @@ const CAUSAS_INASISTENCIA = [
   'Falta injustificada',
   'Vacaciones',
   'Comisión de trabajo',
+  'Descanso'
 ];
 
 const MOTIVOS_ASISTENCIA_SALIDA = [

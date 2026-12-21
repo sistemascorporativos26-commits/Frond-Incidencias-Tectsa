@@ -517,8 +517,8 @@ export default function MonitorAsistenciaUnidadesView({
                 <tr style={{ borderBottom: '2px solid #e2e8f0', color: '#64748b', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
                   <th style={{ padding: '12px 10px' }}>Ruta / Unidad</th>
                   <th style={{ padding: '12px 10px' }}>Estatus Asistencia</th>
-                  <th style={{ padding: '12px 10px' }}>Motivo + Operador</th>
-                  <th style={{ padding: '12px 10px' }}>Horario QR</th>
+                  <th style={{ padding: '12px 10px' }}>Descripcion</th>
+                  <th style={{ padding: '12px 10px' }}>Horario </th>
                   <th style={{ padding: '12px 10px', textAlign: 'right' }}>Verificación Operadores</th>
                 </tr>
               </thead>
@@ -882,7 +882,8 @@ export default function MonitorAsistenciaUnidadesView({
                         >
                           <option value="Salud">Salud</option>
                           <option value="Personal">Personal</option>
-                          <option value="Torería">Torería</option>
+                          <option value="Torería">Tesorería</option>
+                           <option value="Incapacidad">Incapacidad</option>
                         </select>
                       </div>
                     )}

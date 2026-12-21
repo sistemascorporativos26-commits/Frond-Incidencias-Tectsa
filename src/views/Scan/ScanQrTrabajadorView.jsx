@@ -8,12 +8,49 @@ const TIPO_TRABAJADOR_MAP = {
   3: 'EOC',
 };
 
+const GEOCERCAS_PERMITIDAS = [
+  {
+    nombre: 'Ubicación 1',
+    lat: 19.908022,
+    lng: -99.339872,
+    radioMetros: 150,
+  },
+  {
+    nombre: 'Ubicación 2',
+    lat: 19.914041,
+    lng: -99.342289,
+    radioMetros: 150,
+  },
+];
+
+const MAX_PRECISION_METROS = 250;
+
+const calcularDistanciaMetros = (lat1, lon1, lat2, lon2) => {
+  const R = 6371000;
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+};
+
 export default function ScanQrTrabajadorView() {
   const [status, setStatus] = useState('loading'); // 'loading' | 'confirmar-entrada' | 'confirmar-salida' | 'success' | 'error'
   const [mensaje, setMensaje] = useState('Verificando información del trabajador...');
   const [trabajadorId, setTrabajadorId] = useState(null);
   const [trabajadorInfo, setTrabajadorInfo] = useState(null);
   const [asistenciaId, setAsistenciaId] = useState(null);
+
+  const [geo, setGeo] = useState({
+    status: 'checking', // 'checking' | 'ok' | 'outside' | 'denied' | 'unavailable'
+    distancia: null,
+    precision: null,
+    coords: null,
+    ubicacion: null,
+    detalle: 'Verificando que estés dentro de alguna de las áreas permitidas...',
+  });
 
   const hasChecked = useRef(false);
 
@@ -39,6 +76,89 @@ export default function ScanQrTrabajadorView() {
       verificarEstatusTrabajador(id);
     }
   }, []);
+
+  const validarUbicacion = () => {
+    if (!navigator.geolocation) {
+      setGeo({
+        status: 'unavailable',
+        distancia: null,
+        precision: null,
+        coords: null,
+        ubicacion: null,
+        detalle: 'Este dispositivo no soporta geolocalización.',
+      });
+      return;
+    }
+
+    setGeo((prev) => ({
+      ...prev,
+      status: 'checking',
+      detalle: 'Verificando que estés dentro de alguna de las áreas permitidas...',
+    }));
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const { latitude, longitude, accuracy } = pos.coords;
+        const precision = Math.round(accuracy);
+
+        if (accuracy > MAX_PRECISION_METROS) {
+          setGeo({
+            status: 'outside',
+            distancia: null,
+            precision,
+            coords: { lat: latitude, lng: longitude },
+            ubicacion: null,
+            detalle: `Señal GPS poco precisa (±${precision} m). Acércate a un área abierta o reintenta.`,
+          });
+          return;
+        }
+
+        const evaluaciones = GEOCERCAS_PERMITIDAS.map((zona) => ({
+          ...zona,
+          distancia: Math.round(
+            calcularDistanciaMetros(latitude, longitude, zona.lat, zona.lng)
+          ),
+        }));
+
+        const zonaCercana = evaluaciones.reduce((min, actual) =>
+          actual.distancia < min.distancia ? actual : min
+        );
+
+        const dentro = zonaCercana.distancia <= zonaCercana.radioMetros;
+
+        setGeo({
+          status: dentro ? 'ok' : 'outside',
+          distancia: zonaCercana.distancia,
+          precision,
+          coords: { lat: latitude, lng: longitude },
+          ubicacion: zonaCercana.nombre,
+          detalle: dentro
+            ? `Dentro de ${zonaCercana.nombre} (${zonaCercana.distancia} m de ${zonaCercana.radioMetros} m).`
+            : `Fuera de rango. Más cerca de ${zonaCercana.nombre}: ${zonaCercana.distancia} m (máx. ${zonaCercana.radioMetros} m).`,
+        });
+      },
+      (err) => {
+        const denegado = err?.code === 1;
+        setGeo({
+          status: denegado ? 'denied' : 'unavailable',
+          distancia: null,
+          precision: null,
+          coords: null,
+          ubicacion: null,
+          detalle: denegado
+            ? 'Permiso de ubicación denegado. Activa el GPS en tu navegador para confirmar.'
+            : 'No se pudo obtener la ubicación GPS. Revisa tu señal o reintenta.',
+        });
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+    );
+  };
+
+  useEffect(() => {
+    if (status === 'confirmar-entrada' || status === 'confirmar-salida') {
+      validarUbicacion();
+    }
+  }, [status]);
 
   const getNombreTrabajador = (tr) =>
     tr?.nombre || tr?.Nombre || tr?.nombreCompleto || 'Trabajador';
@@ -93,7 +213,12 @@ export default function ScanQrTrabajadorView() {
       const idReal = String(trabajador?.id || trabajador?.Id || id);
       setTrabajadorId(idReal);
 
-      const hoyStr = new Date().toISOString().split('T')[0];
+      const ahora = new Date();
+      const hoyStr = [
+        ahora.getFullYear(),
+        String(ahora.getMonth() + 1).padStart(2, '0'),
+        String(ahora.getDate()).padStart(2, '0'),
+      ].join('-');
 
       if (typeof apiService.getAsistenciaTrabajadorPorFecha === 'function') {
         try {
@@ -102,7 +227,7 @@ export default function ScanQrTrabajadorView() {
 
           if (!reg || (!reg.id && !reg.Id)) {
             setStatus('confirmar-entrada');
-            setMensaje('¿Deseas registrar la entrada de este trabajador al sistema?');
+            setMensaje('¿Deseas registrar tu entrada?');
           } else if ((reg.horaEntrada || reg.HoraEntrada) && !(reg.horaSalida || reg.HoraSalida)) {
             setAsistenciaId(reg.id || reg.Id);
             setStatus('confirmar-salida');
@@ -114,14 +239,14 @@ export default function ScanQrTrabajadorView() {
         } catch (errAsist) {
           if (errAsist?.status === 404) {
             setStatus('confirmar-entrada');
-            setMensaje('¿Deseas registrar la entrada de este trabajador al sistema?');
+            setMensaje('¿Deseas registrar tu entrada?');
           } else {
             throw errAsist;
           }
         }
       } else {
         setStatus('confirmar-entrada');
-        setMensaje('¿Deseas registrar la asistencia de este trabajador para hoy?');
+        setMensaje('¿Deseas registrar tu entrada?');
       }
     } catch (err) {
       console.error('Error al verificar estatus de trabajador:', err);
@@ -131,6 +256,11 @@ export default function ScanQrTrabajadorView() {
   };
 
   const handleEjecutarAccion = async (accion) => {
+    if (geo.status !== 'ok') {
+      validarUbicacion();
+      return;
+    }
+
     setStatus('loading');
 
     try {
@@ -138,6 +268,12 @@ export default function ScanQrTrabajadorView() {
         const payload = {
           trabajadorId,
           descripcion: 'Entrada registrada mediante QR de trabajador',
+          ...(geo.coords && {
+            latitud: geo.coords.lat,
+            longitud: geo.coords.lng,
+            precisionMetros: geo.precision,
+            geocercaNombre: geo.ubicacion,
+          }),
         };
 
         await apiService.registrarAsistenciaTrabajador(payload);
@@ -161,6 +297,85 @@ export default function ScanQrTrabajadorView() {
 
   const nombreMostrado = trabajadorInfo ? getNombreTrabajador(trabajadorInfo) : null;
   const tipoMostrado = trabajadorInfo ? getTipoLabel(trabajadorInfo) : null;
+
+  const renderAccionGeocerca = (accion) => {
+    const esEntrada = accion === 'entrada';
+    const bgColor = esEntrada ? '#16a34a' : '#d97706';
+    const shadowColor = esEntrada ? 'rgba(22, 163, 74, 0.2)' : 'rgba(217, 119, 6, 0.2)';
+
+    const geoBoxStyle = {
+      marginBottom: '16px',
+      padding: '10px 12px',
+      borderRadius: '8px',
+      fontSize: '13px',
+      lineHeight: '1.4',
+      border: '1px solid',
+      background:
+        geo.status === 'ok'
+          ? '#f0fdf4'
+          : geo.status === 'checking'
+          ? '#f8fafc'
+          : '#fef2f2',
+      borderColor:
+        geo.status === 'ok'
+          ? '#bbf7d0'
+          : geo.status === 'checking'
+          ? '#e2e8f0'
+          : '#fecaca',
+      color:
+        geo.status === 'ok'
+          ? '#166534'
+          : geo.status === 'checking'
+          ? '#334155'
+          : '#991b1b',
+    };
+
+    return (
+      <>
+        <div style={geoBoxStyle}>{geo.detalle}</div>
+
+        {geo.status === 'ok' ? (
+          <button
+            type="button"
+            onClick={() => handleEjecutarAccion(accion)}
+            style={{
+              width: '100%',
+              padding: '12px 16px',
+              background: bgColor,
+              color: '#fff',
+              border: 'none',
+              borderRadius: '8px',
+              fontWeight: '600',
+              cursor: 'pointer',
+              fontSize: '15px',
+              boxShadow: `0 4px 12px ${shadowColor}`,
+            }}
+          >
+            {esEntrada ? 'Sí, Confirmar Entrada' : 'Sí, Confirmar Salida'}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={validarUbicacion}
+            disabled={geo.status === 'checking'}
+            style={{
+              width: '100%',
+              padding: '12px 16px',
+              background: '#e2e8f0',
+              color: '#334155',
+              border: 'none',
+              borderRadius: '8px',
+              fontWeight: '600',
+              cursor: geo.status === 'checking' ? 'wait' : 'pointer',
+              fontSize: '14px',
+            }}
+          >
+            {geo.status === 'checking' ? 'Verificando GPS...' : 'Reintentar ubicación'}
+          </button>
+        )}
+      </>
+    );
+  };
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center', backgroundColor: '#f8fafc', padding: '16px' }}>
@@ -189,14 +404,8 @@ export default function ScanQrTrabajadorView() {
                 {nombreMostrado} ({tipoMostrado})
               </p>
             )}
-            <p style={{ fontSize: '15px', color: 'var(--text-main)', marginBottom: '24px', lineHeight: '1.5' }}>{mensaje}</p>
-            <button
-              type="button"
-              onClick={() => handleEjecutarAccion('entrada')}
-              style={{ width: '100%', padding: '12px 16px', background: '#16a34a', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: '600', cursor: 'pointer', fontSize: '15px', boxShadow: '0 4px 12px rgba(22, 163, 74, 0.2)' }}
-            >
-              Sí, Confirmar Entrada
-            </button>
+            <p style={{ fontSize: '15px', color: 'var(--text-main)', marginBottom: '18px', lineHeight: '1.5' }}>{mensaje}</p>
+            {renderAccionGeocerca('entrada')}
           </div>
         )}
 
@@ -212,14 +421,8 @@ export default function ScanQrTrabajadorView() {
                 {nombreMostrado} ({tipoMostrado})
               </p>
             )}
-            <p style={{ fontSize: '15px', color: 'var(--text-main)', marginBottom: '24px', lineHeight: '1.5' }}>{mensaje}</p>
-            <button
-              type="button"
-              onClick={() => handleEjecutarAccion('salida')}
-              style={{ width: '100%', padding: '12px 16px', background: '#d97706', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: '600', cursor: 'pointer', fontSize: '15px', boxShadow: '0 4px 12px rgba(217, 119, 6, 0.2)' }}
-            >
-              Sí, Confirmar Salida
-            </button>
+            <p style={{ fontSize: '15px', color: 'var(--text-main)', marginBottom: '18px', lineHeight: '1.5' }}>{mensaje}</p>
+            {renderAccionGeocerca('salida')}
           </div>
         )}
 
