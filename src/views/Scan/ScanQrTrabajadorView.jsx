@@ -13,13 +13,13 @@ const GEOCERCAS_PERMITIDAS = [
     nombre: 'Ubicación 1',
     lat: 19.908022,
     lng: -99.339872,
-    radioMetros: 150,
+    radioMetros: 30,
   },
   {
     nombre: 'Ubicación 2',
     lat: 19.914041,
     lng: -99.342289,
-    radioMetros: 150,
+    radioMetros: 40,
   },
 ];
 
@@ -41,7 +41,7 @@ export default function ScanQrTrabajadorView() {
   const [mensaje, setMensaje] = useState('Verificando información del trabajador...');
   const [trabajadorId, setTrabajadorId] = useState(null);
   const [trabajadorInfo, setTrabajadorInfo] = useState(null);
-  const [asistenciaId, setAsistenciaId] = useState(null);
+  const [asistenciaId, setAsistenciaId] = useState(null) 
 
   const [geo, setGeo] = useState({
     status: 'checking', // 'checking' | 'ok' | 'outside' | 'denied' | 'unavailable'
