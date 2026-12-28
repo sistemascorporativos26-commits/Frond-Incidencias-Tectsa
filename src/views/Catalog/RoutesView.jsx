@@ -115,7 +115,7 @@ export default function RoutesView() {
   return (
     <div className="panel-card" style={{ position: 'relative' }}>
       
-      {/* 🚀 NOTIFICACIÓN FLOTANTE (TOAST) EN LA ESQUINA INFERIOR DERECHA */}
+      {/*  NOTIFICACIÓN FLOTANTE (TOAST) EN LA ESQUINA INFERIOR DERECHA */}
       {toast.show && (
         <div style={{
           position: 'fixed',
@@ -139,7 +139,7 @@ export default function RoutesView() {
         </div>
       )}
 
-      {/* 🛑 MODAL PERSONALIZADO DE CONFIRMACIÓN */}
+      {/*  MODAL PERSONALIZADO DE CONFIRMACIÓN */}
       {deleteModal.show && (
         <div style={{
           position: 'fixed',
@@ -207,7 +207,7 @@ export default function RoutesView() {
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
           <h3 style={{ fontSize: '15px', fontWeight: '600', margin: 0, color: form.id ? '#6d28d9' : 'var(--text-main)' }}>
-            {form.id ? `✏️ Editando Ruta: "${form.nombre}"` : 'Registrar Nueva Ruta'}
+            {form.id ? ` Editando Ruta: "${form.nombre}"` : 'Registrar Nueva Ruta'}
           </h3>
           {form.id && (
             <button 

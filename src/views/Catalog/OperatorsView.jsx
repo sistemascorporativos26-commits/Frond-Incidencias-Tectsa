@@ -15,7 +15,7 @@ const getFechaLocalMedianocheIso = (date = new Date()) => {
   return `${y}-${m}-${d}T00:00:00`;
 };
 
-const normalizarAltaSeguro = (valor) => {
+const normalizarFechaMedianoche = (valor) => {
   if (!valor) return null;
   const match = String(valor).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
   return match ? `${match[1]}-${match[2]}-${match[3]}T00:00:00` : String(valor);
@@ -60,7 +60,8 @@ export default function OperatorsView() {
     cuentaConLicencia: false,
     vencimientoLicencia: '',
     cuentaConTarjeton: false,
-    altaSeguro: getFechaLocalMedianocheIso(),
+    altaSeguro: null,
+    fechaIngreso: getFechaLocalMedianocheIso(),
     activo: true
   });
 
@@ -101,14 +102,17 @@ export default function OperatorsView() {
 
   const handleUnitSelection = (unitId) => {
     if (form.tipoOperador === 'Operador') {
-      setForm({ ...form, unidadesIds: [unitId] });
+      setForm(prev => ({ ...prev, unidadesIds: [unitId] }));
     } else {
-      const exists = form.unidadesIds.includes(unitId);
-      if (exists) {
-        setForm({ ...form, unidadesIds: form.unidadesIds.filter(id => id !== unitId) });
-      } else {
-        setForm({ ...form, unidadesIds: [...form.unidadesIds, unitId] });
-      }
+      setForm(prev => {
+        const exists = prev.unidadesIds.includes(unitId);
+        return {
+          ...prev,
+          unidadesIds: exists
+            ? prev.unidadesIds.filter(id => id !== unitId)
+            : [...prev.unidadesIds, unitId]
+        };
+      });
     }
   };
 
@@ -123,6 +127,7 @@ export default function OperatorsView() {
       vencimientoLicencia: '',
       cuentaConTarjeton: false,
       altaSeguro: null,
+      fechaIngreso: getFechaLocalMedianocheIso(),
       activo: true
     });
     setIsModalOpen(true);
@@ -143,7 +148,8 @@ export default function OperatorsView() {
       cuentaConLicencia: op.cuentaConLicencia ?? false,
       vencimientoLicencia: fechaFormateada,
       cuentaConTarjeton: op.cuentaConTarjeton ?? false,
-      altaSeguro: normalizarAltaSeguro(op.altaSeguro),
+      altaSeguro: normalizarFechaMedianoche(op.altaSeguro),
+      fechaIngreso: normalizarFechaMedianoche(op.fechaIngreso),
       activo: op.activo ?? true
     });
 
@@ -170,8 +176,6 @@ export default function OperatorsView() {
     setErrorMsg('');
 
     try {
-      const altaSeguroPayload = normalizarAltaSeguro(form.altaSeguro);
-
       const payload = {
         nombre: form.nombre,
         tipoOperador: form.tipoOperador,
@@ -181,7 +185,8 @@ export default function OperatorsView() {
           ? `${form.vencimientoLicencia}T12:00:00.000Z`
           : null,
         cuentaConTarjeton: form.cuentaConTarjeton,
-        altaSeguro: altaSeguroPayload,
+        altaSeguro: normalizarFechaMedianoche(form.altaSeguro),
+        fechaIngreso: normalizarFechaMedianoche(form.fechaIngreso),
         activo: form.activo
       };
 
@@ -231,6 +236,7 @@ export default function OperatorsView() {
         vencimientoLicencia: op.vencimientoLicencia || null,
         cuentaConTarjeton: op.cuentaConTarjeton ?? false,
         altaSeguro: nuevaAltaSeguro,
+        fechaIngreso: normalizarFechaMedianoche(op.fechaIngreso),
         activo: true
       };
 
@@ -347,7 +353,7 @@ export default function OperatorsView() {
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
               <h3 style={{ fontSize: '18px', fontWeight: '700', color: '#1e293b', margin: 0 }}>
-                {editingId ? `✏️ Editar Personal` : '👤 Registrar Nuevo Personal'}
+                {editingId ? 'Editar Personal' : 'Registrar Nuevo Personal'}
               </h3>
               <button onClick={handleCloseModal} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }}>
                 <X size={20} />
@@ -363,7 +369,7 @@ export default function OperatorsView() {
                     type="text"
                     placeholder="Ej. Juan Pérez"
                     value={form.nombre}
-                    onChange={(e) => setForm({ ...form, nombre: e.target.value })}
+                    onChange={(e) => setForm(prev => ({ ...prev, nombre: e.target.value }))}
                     required
                     style={{ width: '100%', padding: '9px 12px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '14px' }}
                   />
@@ -373,7 +379,7 @@ export default function OperatorsView() {
                   <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', marginBottom: '6px', color: '#334155' }}>Tipo de Personal *</label>
                   <select
                     value={form.tipoOperador}
-                    onChange={(e) => setForm({ ...form, tipoOperador: e.target.value, unidadesIds: [] })}
+                    onChange={(e) => setForm(prev => ({ ...prev, tipoOperador: e.target.value, unidadesIds: [] }))}
                     style={{ width: '100%', padding: '9px 12px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '14px', background: '#fff', color: '#1e293b' }}
                   >
                     <option value="Operador">Operador (Una unidad)</option>
@@ -382,24 +388,37 @@ export default function OperatorsView() {
                 </div>
 
                 <div className="form-group" style={{ margin: 0 }}>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', marginBottom: '6px', color: '#334155' }}>Alta de Seguro (00:00:00) *</label>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', marginBottom: '6px', color: '#334155' }}>Fecha Ingreso</label>
                   <input
                     type="date"
-                    value={extraerFechaInput(form.altaSeguro)}
-                    onChange={(e) => setForm({
-                      ...form,
-                      altaSeguro: e.target.value ? `${e.target.value}T00:00:00` : null
-                    })}
+                    value={extraerFechaInput(form.fechaIngreso)}
+                    onChange={(e) => setForm(prev => ({
+                      ...prev,
+                      fechaIngreso: e.target.value ? `${e.target.value}T00:00:00` : null
+                    }))}
                     style={{ width: '100%', padding: '9px 12px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '14px', background: '#fff' }}
                   />
                 </div>
 
                 <div className="form-group" style={{ margin: 0 }}>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', marginBottom: '6px', color: '#334155' }}>Alta de Seguro (00:00:00)</label>
+                  <input
+                    type="date"
+                    value={extraerFechaInput(form.altaSeguro)}
+                    onChange={(e) => setForm(prev => ({
+                      ...prev,
+                      altaSeguro: e.target.value ? `${e.target.value}T00:00:00` : null
+                    }))}
+                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '14px', background: '#fff' }}
+                  />
+                </div>
+
+                <div className="form-group" style={{ margin: 0, gridColumn: '1 / -1' }}>
                   <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', marginBottom: '6px', color: '#334155' }}>Vencimiento de Licencia</label>
                   <input
                     type="date"
-                    value={form.vencimientoLicencia}
-                    onChange={(e) => setForm({ ...form, vencimientoLicencia: e.target.value })}
+                    value={extraerFechaInput(form.vencimientoLicencia)}
+                    onChange={(e) => setForm(prev => ({ ...prev, vencimientoLicencia: e.target.value }))}
                     disabled={!form.cuentaConLicencia}
                     required={form.cuentaConLicencia}
                     style={{
@@ -439,7 +458,7 @@ export default function OperatorsView() {
                   value={modalRouteId}
                   onChange={(e) => {
                     setModalRouteId(e.target.value);
-                    setForm({ ...form, unidadesIds: [] });
+                    setForm(prev => ({ ...prev, unidadesIds: [] }));
                   }}
                   style={{ width: '100%', padding: '9px 12px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '14px', background: '#fff', color: '#1e293b', marginBottom: '12px' }}
                 >
@@ -505,7 +524,7 @@ export default function OperatorsView() {
                   <input
                     type="checkbox"
                     checked={form.cuentaConTarjeton}
-                    onChange={(e) => setForm({ ...form, cuentaConTarjeton: e.target.checked })}
+                    onChange={(e) => setForm(prev => ({ ...prev, cuentaConTarjeton: e.target.checked }))}
                     style={{ width: '16px', height: '16px' }}
                   />
                   Cuenta con Tarjetón
@@ -683,7 +702,6 @@ export default function OperatorsView() {
                               <td style={{ padding: '12px 10px' }}>
                                 {op.cuentaConLicencia ? <CheckCircle2 size={18} color="#16a34a" /> : <XCircle size={18} color="#cbd5e1" />}
                               </td>
-                              {/* VENCIMIENTO DE LICENCIA SIN DESFASE UTC */}
                               <td style={{ padding: '12px 10px', fontSize: '13px', color: '#64748b' }}>
                                 {op.cuentaConLicencia && op.vencimientoLicencia
                                   ? formatFechaCorta(op.vencimientoLicencia)
