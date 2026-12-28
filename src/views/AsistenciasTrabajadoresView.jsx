@@ -39,8 +39,8 @@ const MOTIVOS_ASISTENCIA_SALIDA = [
 ];
 
 const ESTADOS_JORNADA = [
-  { value: 1, label: 'Jornada Completa' },
-  { value: 2, label: 'Jornada Incompleta' },
+  { value: 1, label: 'Jornada Incompleta' },
+  { value: 2, label: 'Jornada Completa' },
 ];
 
 const getHoyIsoDate = () => {
@@ -319,7 +319,7 @@ export default function AsistenciasTrabajadoresView() {
         });
         showToast('Inasistencia actualizada con éxito', 'success');
       } else {
-        const esIncompleta = Number(editModal.estadoJornada) === 2;
+        const esIncompleta = Number(editModal.estadoJornada) === 1;
         const causaFinal = esIncompleta ? editModal.motivoSelect || '' : '';
 
         await apiService.actualizarAsistenciaTrabajador(id, {
@@ -353,7 +353,7 @@ export default function AsistenciasTrabajadoresView() {
         const estadoJornada = Number(item?.estadoJornada ?? item?.EstadoJornada ?? 1);
         const estatusTexto = esInasist
           ? 'Inasistencia'
-          : estadoJornada === 2
+          : estadoJornada === 1
             ? 'Jornada Incompleta'
             : 'Asistencia';
         const nombre = obtenerNombreTrabajador(item);
@@ -672,12 +672,12 @@ export default function AsistenciasTrabajadoresView() {
                           fontWeight: '700',
                           backgroundColor: esInasist
                             ? '#f3e8ff'
-                            : estadoJornada === 2
+                            : estadoJornada === 1
                               ? '#ede9fe'
                               : '#f5f3ff',
                           color: esInasist
                             ? '#6b21a8'
-                            : estadoJornada === 2
+                            : estadoJornada === 1
                               ? '#5b21b6'
                               : '#7c3aed',
                           border: '1px solid #ddd6fe',
@@ -686,7 +686,7 @@ export default function AsistenciasTrabajadoresView() {
                       >
                         {esInasist
                           ? 'Inasistencia'
-                          : estadoJornada === 2
+                          : estadoJornada === 1
                             ? 'Jornada Incompleta'
                             : 'Asistencia'}
                       </span>
@@ -1313,7 +1313,7 @@ export default function AsistenciasTrabajadoresView() {
                           ...prev,
                           estadoJornada: nuevaJornada,
                           motivoSelect:
-                            nuevaJornada === 2
+                            nuevaJornada === 1
                               ? prev.motivoSelect || MOTIVOS_ASISTENCIA_SALIDA[0]
                               : '',
                         }));
@@ -1335,7 +1335,7 @@ export default function AsistenciasTrabajadoresView() {
                     </select>
                   </div>
 
-                  {Number(editModal.estadoJornada) === 2 && (
+                  {Number(editModal.estadoJornada) === 1 && (
                     <div>
                       <label
                         style={{
