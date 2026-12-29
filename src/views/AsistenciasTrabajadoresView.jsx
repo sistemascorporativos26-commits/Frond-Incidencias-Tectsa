@@ -39,8 +39,8 @@ const MOTIVOS_ASISTENCIA_SALIDA = [
 ];
 
 const ESTADOS_JORNADA = [
-  { value: 1, label: 'Jornada Incompleta' },
   { value: 2, label: 'Jornada Completa' },
+  { value: 1, label: 'Jornada Incompleta' },
 ];
 
 const getHoyIsoDate = () => {
@@ -92,7 +92,7 @@ export default function AsistenciasTrabajadoresView() {
     show: false,
     item: null,
     esInasistencia: false,
-    estadoJornada: 1,
+    estadoJornada: 2,
     motivoSelect: '',
     descripcionOriginal: '',
     causaSelect: CAUSAS_INASISTENCIA[0],
@@ -271,38 +271,39 @@ export default function AsistenciasTrabajadoresView() {
 
   // Abrir Modal de Edición conservando la descripción original sin permitir editarla
   const abrirModalEdicion = (item) => {
-    const esInasist = esRegistroInasistencia(item);
-    const descInicial = item.descripcion ?? item.Descripcion ?? '';
-    const causaActual = String(item.causa ?? item.Causa ?? '').trim();
+  const esInasist = esRegistroInasistencia(item);
+  const descInicial = item.descripcion ?? item.Descripcion ?? '';
+  const causaActual = String(item.causa ?? item.Causa ?? '').trim();
 
-    if (esInasist) {
-      setEditModal({
-        show: true,
-        item,
-        esInasistencia: true,
-        estadoJornada: 1,
-        motivoSelect: '',
-        descripcionOriginal: descInicial,
-        causaSelect: CAUSAS_INASISTENCIA.includes(causaActual)
-          ? causaActual
-          : CAUSAS_INASISTENCIA[0],
-      });
-    } else {
-      const estadoActual = Number(item.estadoJornada ?? item.EstadoJornada ?? 1);
-      const motivoMatch = MOTIVOS_ASISTENCIA_SALIDA.find(
-        (m) => m.toLowerCase() === causaActual.toLowerCase()
-      );
-      setEditModal({
-        show: true,
-        item,
-        esInasistencia: false,
-        estadoJornada: estadoActual || 1,
-        motivoSelect: motivoMatch || MOTIVOS_ASISTENCIA_SALIDA[0],
-        descripcionOriginal: descInicial,
-        causaSelect: CAUSAS_INASISTENCIA[0],
-      });
-    }
-  };
+  if (esInasist) {
+    setEditModal({
+      show: true,
+      item,
+      esInasistencia: true,
+      estadoJornada: 2,
+      motivoSelect: '',
+      descripcionOriginal: descInicial,
+      causaSelect: CAUSAS_INASISTENCIA.includes(causaActual)
+        ? causaActual
+        : CAUSAS_INASISTENCIA[0],
+    });
+  } else {
+    const estadoActual = Number(item.estadoJornada ?? item.EstadoJornada ?? 2);
+    const motivoMatch = MOTIVOS_ASISTENCIA_SALIDA.find(
+      (m) => m.toLowerCase() === causaActual.toLowerCase()
+    );
+    setEditModal({
+      show: true,
+      item,
+      esInasistencia: false,
+      estadoJornada: estadoActual || 2,
+      motivoSelect:
+        estadoActual === 1 ? motivoMatch || MOTIVOS_ASISTENCIA_SALIDA[0] : '',
+      descripcionOriginal: descInicial,
+      causaSelect: CAUSAS_INASISTENCIA[0],
+    });
+  }
+};
 
   // Guardar cambios de edición conservando intacta la descripción original
   const handleGuardarEdicion = async (e) => {
@@ -323,7 +324,7 @@ export default function AsistenciasTrabajadoresView() {
         const causaFinal = esIncompleta ? editModal.motivoSelect || '' : '';
 
         await apiService.actualizarAsistenciaTrabajador(id, {
-          estadoJornada: Number(editModal.estadoJornada || 1),
+          estadoJornada: Number(editModal.estadoJornada || 2),
           descripcion: editModal.descripcionOriginal,
           causa: causaFinal,
         });
@@ -350,12 +351,12 @@ export default function AsistenciasTrabajadoresView() {
     const filasHtml = registros
       .map((item) => {
         const esInasist = esRegistroInasistencia(item);
-        const estadoJornada = Number(item?.estadoJornada ?? item?.EstadoJornada ?? 1);
+        const estadoJornada = Number(item?.estadoJornada ?? item?.EstadoJornada ?? 2);
         const estatusTexto = esInasist
           ? 'Inasistencia'
           : estadoJornada === 1
             ? 'Jornada Incompleta'
-            : 'Asistencia';
+            : 'Jornada Completa';
         const nombre = obtenerNombreTrabajador(item);
         const causa = item?.causa ?? item?.Causa ?? '';
         const descripcion = item?.descripcion ?? item?.Descripcion ?? '';
